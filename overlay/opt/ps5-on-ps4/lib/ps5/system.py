@@ -865,7 +865,7 @@ def backup_saves(auto=False):
             if os.path.isdir(folder):
                 shutil.copytree(folder, os.path.join(target, part))
         with open(os.path.join(target, BACKUP_MARK), "w", encoding="utf-8") as f:
-            f.write("EmuFive saves backup: data is ~/data, kytyps5 is ~/.kytyps5 (saves and trophies).\n")
+            f.write("EmuFive saves backup v2: data is ~/data, kytyps5 is ~/.kytyps5 (all profiles' saves and trophies).\n")
     except (OSError, shutil.Error) as error:
         shutil.rmtree(target, ignore_errors=True)
         return False, f"Backup failed: {error}"
@@ -1045,31 +1045,49 @@ def restore_saves(name):
     source = os.path.join(SAVES_DIR, name)
     if not os.path.isdir(source):
         return False, "That backup is not on the USB drive any more."
-    if os.path.isfile(os.path.join(source, BACKUP_MARK)):
+
+    mark_file = os.path.join(source, BACKUP_MARK)
+    if os.path.isfile(mark_file):
+        try:
+            with open(mark_file, encoding="utf-8") as f:
+                mark_content = f.read()
+            if "v2" not in mark_content and os.path.isdir(os.path.join(store.KYTY_WORK, "users")):
+                return False, "Old backup format detected. Profiles exist on this PS4; restore would lose them. Contact support if needed."
+        except (OSError, ValueError):
+            pass
+
         parts = [(os.path.join(source, part), folder) for part, folder in save_parts()
                  if os.path.isdir(os.path.join(source, part))]
-        # Profiles in the backup that this PS4 does not have yet.
         for path in glob.glob(os.path.join(source, "kytyps5", "users", "*", "_*")):
             if os.path.basename(path) not in SAVE_FOLDERS:
                 continue
-            folder = os.path.join(store.KYTY_WORK, os.path.relpath(path, os.path.join(source, "kytyps5")))
+            relpath_obj = os.path.relpath(path, os.path.join(source, "kytyps5"))
+            if ".." in relpath_obj:
+                continue
+            folder = os.path.join(store.KYTY_WORK, relpath_obj)
             if (path, folder) not in parts:
                 parts.append((path, folder))
     else:
-        parts = [(source, DATA_DIR)]   # An older backup: a copy of ~/data.
+        parts = [(source, DATA_DIR)]
+
     done = []
     try:
         for path, folder in parts:
             before = folder + ".before-restore"
+            temp = folder + ".restore-temp"
             if os.path.isdir(before):
                 shutil.rmtree(before)
             os.makedirs(os.path.dirname(folder), exist_ok=True)
+
             if os.path.isdir(folder):
                 os.rename(folder, before)
-            done.append((folder, before))
-            shutil.copytree(path, folder)
+                done.append((folder, before))
+
+            shutil.copytree(path, temp)
+            os.replace(temp, folder)
     except (OSError, shutil.Error) as error:
-        for folder, before in done:
+        shutil.rmtree(temp, ignore_errors=True)
+        for folder, before in reversed(done):
             if os.path.isdir(before):
                 shutil.rmtree(folder, ignore_errors=True)
                 os.rename(before, folder)
