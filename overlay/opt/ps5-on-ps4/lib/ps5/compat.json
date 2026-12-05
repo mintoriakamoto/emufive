@@ -147,6 +147,13 @@
    "result": "Runs, 6–10 FPS; the first start takes about 40 min, later ones about 17 min with Keep compiled shaders"
   },
   {
+   "title": "Hello Neighbor",
+   "status": "slow",
+   "console": "PS4 Pro",
+   "version": "1.0.17",
+   "result": "Runs, 10–15 FPS; mesh shaders emulated as compute (patch 0044)"
+  },
+  {
    "title": "DRAGON BALL: Sparking! ZERO",
    "status": "broken",
    "console": "PS4 Pro",
@@ -156,13 +163,6 @@
     "PPSA15210",
     "PPSA15211"
    ]
-  },
-  {
-   "title": "Hello Neighbor",
-   "status": "broken",
-   "console": "PS4 Pro",
-   "version": "1.0.4",
-   "result": "Stops at start (mesh shaders)"
   },
   {
    "title": "Need for Speed Unbound",
