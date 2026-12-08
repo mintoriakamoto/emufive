@@ -115,6 +115,13 @@ PICTURE_TYPES = (".gif", ".png", ".jpg", ".jpeg", ".webp", ".bmp")
 def gif_frames(source, folder):
     """Splits a GIF into square PNG frames in `folder` (replaced only when it worked). True if done."""
     import shutil
+    try:
+        size = os.path.getsize(source)
+        if size > 20_000_000:
+            return False
+    except OSError:
+        return False
+
     part = folder + ".part"
     shutil.rmtree(part, ignore_errors=True)
     os.makedirs(part, exist_ok=True)
@@ -122,8 +129,13 @@ def gif_frames(source, folder):
     code, _, _ = system.run(["ffmpeg", "-v", "error", "-i", source, "-vf",
                              f"fps={ANIM_FPS},scale={side}:{side}:force_original_aspect_ratio=increase,"
                              f"crop={side}:{side},format=rgba",
-                             "-frames:v", str(ANIM_FRAMES), os.path.join(part, "%03d.png")], timeout=60)
+                             "-t", "3",
+                             "-frames:v", str(ANIM_FRAMES), os.path.join(part, "%03d.png")], timeout=10)
     if code != 0 or not os.listdir(part):
+        shutil.rmtree(part, ignore_errors=True)
+        return False
+
+    if os.path.islink(folder):
         shutil.rmtree(part, ignore_errors=True)
         return False
     shutil.rmtree(folder, ignore_errors=True)
