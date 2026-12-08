@@ -56,9 +56,13 @@ The Jaguar is still far slower than the PS5's CPU, and the replacements add to t
 | Controller, `/data` and USB storage, loading a game in that app | Done on a PC test build (same patches); PS4 next |
 | AVX2, BMI2 and FMA translation for game code | Done (`0004`), checked on a PC |
 | A PS5 game runs on the PS4 | Done: God of War Sons of Sparta, about 40 FPS and more, PS4 Pro |
+| A PS5 game runs on the PS4 Slim | Done: Vampire Survivors, 60 FPS (since 1.0.4); Minecraft, 30–35 FPS (since 1.0.10) |
 | Hollow Knight: Silksong runs on the PS4 | Done since 1.0.1 (patches `0006` and `0007`), PS4 Pro |
 | Home screen: pick a game with the controller; Wi-Fi; Settings | Done, checked on a PC |
 | Games from the USB drive, the PS4 drive or a PC share | Done, checked on a PC; PS4 next |
+| PS5 mesh draws run as compute on the PS4 GPU (patch `0044`) | Done since 1.0.16; Hello Neighbor works (1.0.17) |
+| Shader cache: keep all compiled shaders (no eviction mid-game) | Done since 1.0.17 (4 GB cap, `MESA_SHADER_CACHE_MAX_SIZE`) |
+| KytyPS5 isolated to the second Jaguar cluster (cores 2–7) | Done since 1.0.17; home button no longer stalls for a core |
 
 ## Building
 
@@ -174,6 +178,13 @@ This project contains no PS5 system software and no games. Use only games you ow
 Tested a game? Open an [issue](https://github.com/blue0x1/EmuFive/issues) with the game, its title ID, your console model, the EmuFive version and how it ran. Games that don't work are useful too (for example "doesn't start" or "crashes in the menu"): they go in the table, so others don't try the same game.
 
 ## Changelog
+
+### 1.0.17
+
+- **Hello Neighbor** now runs (10–15 FPS) now that mesh shader draws run as compute (patch `0044`, added in 1.0.16).
+- Mesa's shader cache is kept at up to 4 GB (`MESA_SHADER_CACHE_MAX_SIZE`), so the PS4's slow storage never evicts a compiled shader mid-game and causes stutter.
+- KytyPS5 is pinned to the PS4's second Jaguar cluster (cores 2–7), leaving the first cluster (cores 0–1) free for the home screen, Bluetooth and USB. The home button no longer stalls waiting for a free core during heavy GPU scenes.
+- Five security and reliability fixes for saves backup and restore, and for importing animated GIF avatars (see [PR #2](https://github.com/mintoriakamoto/emufive/pull/2) for the full list).
 
 ### 1.0.16 (2026-11-26)
 
