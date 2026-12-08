@@ -195,6 +195,9 @@ def main():
     # stale data when a game reads the target back (white dashes in Blue Prince). Mesa's
     # switches turn those shortcuts off.
     os.environ["RADV_DEBUG"] = "nofastclears,nohiz,nofmask"
+    # Keep the full Mesa shader cache: the PS4's storage is slow, so evicting a compiled shader
+    # and recompiling it mid-game causes visible stutter. 4 GB covers every game tested so far.
+    os.environ.setdefault("MESA_SHADER_CACHE_MAX_SIZE", "4096M")
     # A shader Mesa cannot read crashes the game in the driver (#76); Mesa saves it here so
     # Copy logs to USB can include it.
     shutil.rmtree(system.FAILED_SHADERS, ignore_errors=True)
@@ -218,6 +221,13 @@ def main():
         pass
     started = time.monotonic()
     child = subprocess.Popen(args)
+    # Pin KytyPS5 to cores 2–7, leaving cores 0–1 for the PS4's system processes (ps5-home,
+    # Bluetooth, USB). The Jaguar has two 4-core clusters; this keeps the game on the second
+    # cluster and the first cluster free, so the home button never stalls waiting for a core.
+    try:
+        os.sched_setaffinity(child.pid, set(range(2, os.cpu_count() or 8)))
+    except OSError:
+        pass
     # A stop request for the launcher goes to the game.
     for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
         signal.signal(sig, lambda number, _frame: child.send_signal(number))
