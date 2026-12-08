@@ -157,6 +157,7 @@ This project contains no PS5 system software and no games. Use only games you ow
 | Another Crab's Treasure | PS4 Pro | 1.0.15 | Runs, 12–17 FPS; graphics artifacts stay on screen |
 | Minecraft Dungeons 2 | PS4 Slim | 1.0.12 | Runs with the internet off, 20–30 FPS |
 | SteamWorld Build | PS4 Slim | 1.0.15 | Runs, 6–10 FPS; the first start takes about 40 min, later ones about 17 min with Keep compiled shaders |
+| Hello Neighbor | PS4 Pro | 1.0.17 | Runs, 10–15 FPS; mesh shaders emulated as compute (patch 0044) |
 
 </details>
 
@@ -166,7 +167,6 @@ This project contains no PS5 system software and no games. Use only games you ow
 | Game | Console | EmuFive | Result |
 |---|---|---|---|
 | DRAGON BALL: Sparking! ZERO | PS4 Pro | 1.0.10 | Shows the EULA and online screens, then the GPU stops |
-| Hello Neighbor | PS4 Pro | 1.0.4 | Stops at start (mesh shaders) |
 | Need for Speed Unbound | PS4 Slim | 1.0.6 | Crashes at start (unsupported depth copy) |
 | V Rising | PS4 Pro | 1.0.8 | Crashes at start |
 | Serious Sam 4 | PS4 Slim | 1.0.10 | Closes at start (online services) |
