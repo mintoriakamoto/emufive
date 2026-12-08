@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: shellcheck
+        run: |
+          find scripts overlay tools -name "*.sh" -print0 \
+            | xargs -0 shellcheck --severity=warning --external-sources
+
+      - name: python syntax
+        run: |
+          find overlay tools -name "*.py" -print0 \
+            | xargs -0 python3 -m py_compile
+
+  patches:
+    name: Patches apply
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Clone KytyPS5 at pinned commit
+        run: |
+          KYTY_COMMIT=$(grep 'KYTY_COMMIT=' scripts/build-kyty.sh | cut -d= -f2)
+          git clone --quiet --no-local https://github.com/KytyPS5/KytyPS5.git build/kytyps5
+          git -C build/kytyps5 checkout --quiet --detach "$KYTY_COMMIT"
+          git -C build/kytyps5 submodule update --quiet --init --recursive
+
+      - name: Apply patches
+        run: |
+          for p in patches/kytyps5/*.patch; do
+            echo "Applying $p"
+            git -C build/kytyps5 apply --whitespace=nowarn "$p" \
+              || { echo "FAILED: $p"; exit 1; }
+          done
+          echo "All $(ls patches/kytyps5/*.patch | wc -l) patches apply cleanly."
+
+      - name: Check patch numbering
+        run: python3 tools/check-patches.py patches/kytyps5
