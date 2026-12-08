@@ -38,7 +38,8 @@ jobs:
 
       - name: Apply patches
         run: |
-          for p in patches/kytyps5/*.patch; do
+          ROOT=$(pwd)
+          for p in "$ROOT/patches/kytyps5/"*.patch; do
             echo "Applying $p"
             git -C build/kytyps5 apply --whitespace=nowarn "$p" \
               || { echo "FAILED: $p"; exit 1; }
