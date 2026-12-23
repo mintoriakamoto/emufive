@@ -88,7 +88,7 @@ You need:
 
 Steps:
 
-1. From the [PS4 Multiboot releases](https://github.com/blue0x1/ps4-multiboot/releases), download `bzImage`, `initramfs.cpio.gz`, `bootargs.txt` and `linux-2048mb.bin`. (`ps4-mesa.tar.xz` is not needed: EmuFive has PS4 Mesa built in.)
+1. From the [PS4 Multiboot releases](https://github.com/blue0x1/ps4-multiboot/releases), download `bzImage`, `initramfs.cpio.gz`, `bootargs.txt` and `linux-2048mb-gaming.bin`. (`ps4-mesa.tar.xz` is not needed: EmuFive has PS4 Mesa built in.)
 2. From the [EmuFive releases](https://github.com/blue0x1/EmuFive/releases), download `ps5-ps4-rootfs.tar.xz` (or build it, see [Building](#building)). Keep its name: PS4 Multiboot finds systems by the `-ps4-rootfs` in it.
 3. Turn on GoldHEN's FTP server and copy the files to the PS4 (port 2121):
 
@@ -96,9 +96,9 @@ Steps:
    |---|---|
    | `bzImage`, `initramfs.cpio.gz`, `bootargs.txt` | `/data/linux/boot/` |
    | `ps5-ps4-rootfs.tar.xz` | `/user/home/` |
-   | `linux-2048mb.bin` | `/data/payloads/` |
+   | `linux-2048mb-gaming.bin` | `/data/payloads/` |
 
-4. Run `linux-2048mb.bin` from GoldHEN's payload menu.
+4. Run `linux-2048mb-gaming.bin` from GoldHEN's payload menu.
 
    > **Be patient:** after the payload starts, the TV can show **"No signal" or a black screen for 1 to 2 minutes** while Linux starts. This is normal.
 
@@ -141,10 +141,14 @@ This project contains no PS5 system software and no games. Use only games you ow
 | Hollow Knight: Silksong | PS4 Pro | 1.0.1 | Playable, 60 FPS |
 | Plants vs. Zombies: Replanted | PS4 Pro | 1.0.4 | Playable, locked 60 FPS |
 | Vampire Survivors | PS4 Slim | 1.0.4 | Playable, stable 60 FPS |
+| God of War Sons of Sparta | PS4 Slim | 1.0.6 | Runs, 20–30 FPS, unstable |
+| Golfing Over It with Alva Majo | PS4 Slim | 1.0.6 | Playable |
 | My Little Puppy | PS4 Slim | 1.0.6 | Runs, 3–15 FPS (20–25 in empty areas) |
 | DREDGE | PS4 Pro | 1.0.8 | Playable |
+| Mundaun | PS4 Pro | 1.0.8 | Runs; colours are wrong (too bright, shifted) and menus stutter |
 | Animal Well | PS4 Pro | 1.0.9 | Playable, 42–44 FPS |
 | Teardown | PS4 Pro | 1.0.9 | Runs, 9–12 FPS in game (about 20 in light scenes) with GPU-shared memory |
+| Teardown | PS4 Slim | 1.0.9 | Runs, about 15 FPS on small maps, 1–4 on large maps |
 | Invincible VS | PS4 Pro | 1.0.9 | Starts, 4–5 FPS; not playable yet |
 | Blue Prince | PS4 Pro | 1.0.10 | Playable, about 25 FPS |
 | Wytchwood | PS4 Pro | 1.0.10 | Playable, stable 30 FPS |
@@ -154,10 +158,29 @@ This project contains no PS5 system software and no games. Use only games you ow
 | Iron Lung | PS4 Pro | 1.0.12 | Playable, 60 FPS |
 | The King is Watching | PS4 Pro | 1.0.12 | Playable, 55–60 FPS |
 | Wizard with a Gun | PS4 Pro | 1.0.12 | Runs, 20–30 FPS with stutters; a portal glow stays on screen |
+| Mouse P.I. for Hire | PS4 Pro | 1.0.12 | Runs, 4–22 FPS with stutters and crackling sound |
+| Anger Foot | PS4 Pro | 1.0.12 | Runs, about 4 FPS |
 | Another Crab's Treasure | PS4 Pro | 1.0.15 | Runs, 12–17 FPS; graphics artifacts stay on screen |
-| Minecraft Dungeons 2 | PS4 Slim | 1.0.12 | Runs with the internet off, 20–30 FPS |
+| Dispatch | PS4 Pro | 1.0.15 | Runs, about 35 FPS (45 in the menu), no sound; drops to 11 FPS in fights, then runs out of memory |
 | SteamWorld Build | PS4 Slim | 1.0.15 | Runs, 6–10 FPS; the first start takes about 40 min, later ones about 17 min with Keep compiled shaders |
 | Hello Neighbor | PS4 Pro | 1.0.17 | Runs, 10–15 FPS; mesh shaders emulated as compute (patch 0044) |
+| Bendy: Lone Wolf | PS4 Pro | 1.0.17 | Runs, about 21 FPS; some areas are white |
+| Poppy Playtime: Chapter 1 | PS4 Pro | 1.0.17 | Playable to the end, 15–20 FPS with the speed settings on |
+| NINJA GAIDEN: Ragebound | PS4 Pro | 1.0.17 | Playable, 53 FPS |
+| Poppy Playtime: Chapter 4 | PS4 Pro | 1.0.17 | Runs, about 29 FPS (7–55) |
+| Taxi Chaos 2 | PS4 Pro | 1.0.17 | Runs, slow (tested without the speed settings) |
+| Human Fall Flat | PS4 Pro | 1.0.17 | Runs, slow (tested without the speed settings) |
+| TEKKEN 3 | PS4 Pro | 1.0.17 | Runs, slow in one test; didn't start in another |
+| Mewgenics | PS4 Pro | 1.0.17 | Playable, 35–45 FPS in game with GPU-shared memory off (drops to about 9 at times); crashes after Play with it on |
+| Yin Yang Street | PS4 Slim | 1.0.17 | Playable, 60 FPS |
+| The Stanley Parable: Ultra Deluxe | PS4 Slim | 1.0.17 | Runs, about 30 FPS (5–57) |
+| Ultros | PS4 Pro | 1.0.17 | Playable, 60 FPS |
+| Lost Ruins | PS4 Pro | 1.0.17 | Playable, 60 FPS with drops into the 50s |
+| Ship of Fools | PS4 Pro | 1.0.17 | Runs, 25–31 FPS |
+| Sea of Stars | PS4 Pro | 1.0.17 | Playable, 40–60 FPS |
+| Christmas Mutilator | PS4 Pro | 1.0.17 | Runs, 5–12 FPS |
+| The Walking Dead: Streets of Survival | PS4 Pro | 1.0.17 | Playable, 40–60 FPS |
+| Jay and Silent Bob: Chronic Blunt Punch | PS4 Pro | 1.0.17 | Playable, 40–60 FPS with small stutters |
 
 </details>
 
@@ -167,11 +190,26 @@ This project contains no PS5 system software and no games. Use only games you ow
 | Game | Console | EmuFive | Result |
 |---|---|---|---|
 | DRAGON BALL: Sparking! ZERO | PS4 Pro | 1.0.10 | Shows the EULA and online screens, then the GPU stops |
-| Need for Speed Unbound | PS4 Slim | 1.0.6 | Crashes at start (unsupported depth copy) |
+| Need for Speed Unbound | PS4 Slim | 1.0.17 | Crashes at start (unsupported depth copy); reaches the title screen only with test patches |
 | V Rising | PS4 Pro | 1.0.8 | Crashes at start |
 | Serious Sam 4 | PS4 Slim | 1.0.10 | Closes at start (online services) |
 | Serious Sam: Siberian Mayhem | PS4 Slim | 1.0.9 | Closes at start (online services) |
 | The Long Dark | PS4 Slim | 1.0.10 | Stuck on its intro video, no menu |
+| Wobbly Life | PS4 Pro | 1.0.12 | Menu at 4–60 FPS, then crashes |
+| Astro Bot | PS4 Pro | 1.0.12 | Stuck on the loading screen after picking a save, then runs out of memory |
+| Bionic Bay | PS4 Pro | 1.0.12 | Crashes at start (unsupported screen format) |
+| Digging a Hole | PS4 Pro | 1.0.12 | Only the UI shows (mesh shaders); crashes at start with GPU-shared memory on |
+| Rat Shaker | PS4 Pro | 1.0.12 | Not enough memory at start |
+| Reanimal | PS4 Pro | 1.0.15 | Menu at 11–15 FPS, runs out of memory when a new game loads |
+| Tokyo Xtreme Racer | PS4 Slim | 1.0.17 | Crashes at start |
+| Ghostrunner 2 | PS4 Slim | 1.0.17 | Menu works; in game the screen is black, or very slow with GPU-shared memory off |
+| METAL GEAR SOLID: Peace Walker - Master Collection | PS4 Slim | 1.0.17 | The launcher works; crashes when the game starts (GPU driver) |
+| The Adventures of Elliot: The Millennium Tales | PS4 Pro | 1.0.17 | Reaches the start menu with GPU-shared memory off; the PS4 freezes after the first loading screen of a new game |
+| Rayman Legends Retold | PS4 Slim | 1.0.17 | Stops at start (unsupported compute shader) |
+| Horizon Call of the Mountain | PS4 Pro | 1.0.17 | Can't run: it needs PS VR2 |
+| Balatro | PS4 Slim | 1.0.17 | Stops at start (unsupported audio format) |
+| LEGO Star Wars II: The Original Trilogy | PS4 Slim | 1.0.17 | Stops at start (GPU buffer fill out of range) |
+| Castlevania: Belmont's Curse | PS4 Pro | 1.0.17 | Stuck on the loading screen |
 
 </details>
 
@@ -179,22 +217,20 @@ Tested a game? Open an [issue](https://github.com/blue0x1/EmuFive/issues) with t
 
 ## Changelog
 
-### 1.0.17
+### This fork, on top of 1.0.17
 
 - **Hello Neighbor** now runs (10–15 FPS) now that mesh shader draws run as compute (patch `0044`, added in 1.0.16).
 - Mesa's shader cache is kept at up to 4 GB (`MESA_SHADER_CACHE_MAX_SIZE`), so the PS4's slow storage never evicts a compiled shader mid-game and causes stutter.
 - KytyPS5 is pinned to the PS4's second Jaguar cluster (cores 2–7), leaving the first cluster (cores 0–1) free for the home screen, Bluetooth and USB. The home button no longer stalls waiting for a free core during heavy GPU scenes.
 - Five security and reliability fixes for saves backup and restore, and for importing animated GIF avatars (see [PR #2](https://github.com/mintoriakamoto/emufive/pull/2) for the full list).
 
-### 1.0.16 (2026-11-26)
+### 1.0.17 (2026-11-27)
 
-- A new home screen look, now the default: the game tiles at the top and the chosen game's art below, in your Appearance accent color. The old layout stays as Aurora (legacy) in Settings, Appearance.
-- A profile page (select your picture at the top) with your trophy level, notifications, games and trophies; a Control Center on the PS button; a Game Library with tabs for All games, PS4 drive, USB drive and PC; a page for cheats.
-- YouTube in Media, with its TV interface for the controller.
-- Saves can be backed up to the USB drive by themselves when a game closes (Settings, Saves), and backups now include KytyPS5's saves and trophies of all profiles.
-- Compiled shaders can be exported to and imported from a USB drive, so games load faster the first time on another PS4 of the same model. Your own covers can be imported from a `PS5-covers` folder.
-- KytyPS5 moves to upstream 93cce66: PS5 mesh draws run as compute on the PS4, smoother interpolation, and a fix for games that waited for good on the GPU (Invincible VS "GameThread timed out"). New per-game setting Garlic GPU memory, off by default.
-- Shaders Mesa cannot build are saved, and Copy logs to USB includes them (#76).
+- The Light and Midnight themes now work in the new home screen layout and all its pages, and the on-screen keyboard follows the theme too.
+- Share opens at once (it took over ten seconds) and its text is readable in every theme.
+- Animated avatars: animated emoji, or your own photos and GIFs from a USB drive or the PC's shared folder (My pictures; GIFs move). Settings, Appearance can stop the movement.
+- The Internet browser has the new look, in your theme and accent color.
+- Cartoon and photo avatars that fail to load are replaced by new ones.
 
 To update from 1.0.3 or earlier, start the update once by hand, since the old Software update cannot: turn on SSH in Settings, connect with `ssh ps5@<PS4 address>` (password `ps5` unless you changed it) and run
 
@@ -202,7 +238,7 @@ To update from 1.0.3 or earlier, start the update once by hand, since the old So
 sudo systemd-run --unit=emufive-update --collect /opt/ps5-on-ps4/bin/ps5-update install
 ```
 
-It installs every update you are missing (from 1.0.0 or 1.0.1 that includes 1.0.2's browser packages, about 110 MB), then restart from the home screen. From 1.0.4 on, Software update in Settings works. New installs use the `ps5-ps4-rootfs.tar.xz` of the 1.0.16 release.
+It installs every update you are missing (from 1.0.0 or 1.0.1 that includes 1.0.2's browser packages, about 110 MB), then restart from the home screen. From 1.0.4 on, Software update in Settings works. New installs use the `ps5-ps4-rootfs.tar.xz` of the 1.0.17 release.
 
 ## Project layout
 
@@ -232,7 +268,7 @@ It installs every update you are missing (from 1.0.0 or 1.0.1 that includes 1.0.
 
 If EmuFive is useful to you, you can support the project with Bitcoin:
 
-BTC: `bc1q7w5ns9vsguseppllpy609yhwrtq3v56g94mjde`
+BTC: `bc1qurykr6wjwsajpatrsyhmvutz3xy526jumncm4l`
 
 ## License
 
