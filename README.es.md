@@ -92,7 +92,7 @@ Necesitas:
 
 Pasos:
 
-1. Desde las [versiones de PS4 Multiboot](https://github.com/blue0x1/ps4-multiboot/releases), descarga `bzImage`, `initramfs.cpio.gz`, `bootargs.txt` y `linux-2048mb.bin`. (`ps4-mesa.tar.xz` no hace falta: EmuFive ya incluye PS4 Mesa.)
+1. Desde las [versiones de PS4 Multiboot](https://github.com/blue0x1/ps4-multiboot/releases), descarga `bzImage`, `initramfs.cpio.gz`, `bootargs.txt` y `linux-2048mb-gaming.bin`. (`ps4-mesa.tar.xz` no hace falta: EmuFive ya incluye PS4 Mesa.)
 2. Desde las [versiones de EmuFive](https://github.com/blue0x1/EmuFive/releases), descarga `ps5-ps4-rootfs.tar.xz` (o compílalo, consulta [Compilación](#building)). No le cambies el nombre: PS4 Multiboot encuentra los sistemas por el `-ps4-rootfs` que contiene.
 3. Activa el servidor FTP de GoldHEN y copia los archivos a la PS4 (puerto 2121):
 
@@ -100,9 +100,9 @@ Pasos:
    |---|---|
    | `bzImage`, `initramfs.cpio.gz`, `bootargs.txt` | `/data/linux/boot/` |
    | `ps5-ps4-rootfs.tar.xz` | `/user/home/` |
-   | `linux-2048mb.bin` | `/data/payloads/` |
+   | `linux-2048mb-gaming.bin` | `/data/payloads/` |
 
-4. Ejecuta `linux-2048mb.bin` desde el menú de payloads de GoldHEN.
+4. Ejecuta `linux-2048mb-gaming.bin` desde el menú de payloads de GoldHEN.
 
    > **Ten paciencia:** después de iniciar el payload, la TV puede mostrar **"No signal" o una pantalla negra durante 1 o 2 minutos** mientras arranca Linux. Es normal.
 
@@ -160,8 +160,9 @@ Este proyecto no contiene software de sistema de PS5 ni juegos. Usa solo juegos 
 | The King is Watching | PS4 Pro | 1.0.12 | Jugable, 55–60 FPS |
 | Wizard with a Gun | PS4 Pro | 1.0.12 | Funciona, 20–30 FPS con tirones; el brillo de un portal se queda en pantalla |
 | Another Crab's Treasure | PS4 Pro | 1.0.15 | Funciona, 12–17 FPS; quedan artefactos gráficos en pantalla |
-| Minecraft Dungeons 2 | PS4 Slim | 1.0.12 | Funciona con internet desconectado, 20–30 FPS |
 | SteamWorld Build | PS4 Slim | 1.0.15 | Funciona, 6–10 FPS; el primer inicio tarda unos 40 min, los siguientes unos 17 min con Guardar los shaders compilados |
+| Bendy: Lone Wolf | PS4 | 1.0.17 | Funciona, unos 21 FPS |
+| Poppy Playtime: Chapter 1 | PS4 | 1.0.17 | Funciona, unos 10 FPS |
 
 </details>
 
@@ -185,15 +186,13 @@ Este proyecto no contiene software de sistema de PS5 ni juegos. Usa solo juegos 
 <a id="changelog"></a>
 ## Registro de cambios
 
-### 1.0.16 (2026-11-26)
+### 1.0.17 (2026-11-27)
 
-- Un nuevo aspecto de la pantalla de inicio, ahora por defecto: los mosaicos de juegos arriba y la imagen del juego elegido debajo, en tu color de acento de Apariencia. El diseño anterior sigue como Aurora (antiguo) en Ajustes, Apariencia.
-- Una página de perfil (elige tu imagen arriba) con tu nivel de trofeos, notificaciones, juegos y trofeos; un Centro de control en el botón PS; una Biblioteca de juegos con pestañas para Todos los juegos, Disco de la PS4, Unidad USB y PC; una página de trucos.
-- YouTube en Multimedia, con su interfaz de TV para el mando.
-- Las partidas guardadas se pueden copiar solas a la unidad USB al cerrar un juego (Ajustes, Partidas guardadas), y las copias ahora incluyen las partidas y trofeos de KytyPS5 de todos los perfiles.
-- Los shaders compilados se pueden exportar a una unidad USB e importar desde ella, para que los juegos carguen más rápido la primera vez en otra PS4 del mismo modelo. Tus propias portadas se pueden importar desde una carpeta `PS5-covers`.
-- KytyPS5 pasa a upstream 93cce66: los dibujos con mesh de PS5 se ejecutan como compute en la PS4, interpolación más suave y una corrección para juegos que esperaban a la GPU para siempre (Invincible VS «GameThread timed out»). Nuevo ajuste por juego: Memoria GPU Garlic, desactivado por defecto.
-- Los shaders que Mesa no puede compilar se guardan, y Copiar registros a USB los incluye (#76).
+- Los temas Claro y Medianoche ya funcionan en el nuevo diseño de la pantalla de inicio y todas sus páginas, y el teclado en pantalla también sigue el tema.
+- Compartir se abre al instante (tardaba más de diez segundos) y su texto se lee bien en todos los temas.
+- Avatares animados: emoji animados, o tus propias fotos y GIF desde una memoria USB o la carpeta compartida del PC (Mis imágenes; los GIF se mueven). Ajustes, Apariencia puede detener el movimiento.
+- El navegador de Internet tiene el nuevo aspecto, con tu tema y color de acento.
+- Los avatares de dibujos y fotos que no cargan se reemplazan por otros nuevos.
 
 Para actualizar desde la 1.0.3 o anteriores, inicia la actualización una vez a mano, porque la actualización de software antigua no puede: activa SSH en Ajustes, conéctate con `ssh ps5@<dirección de la PS4>` (contraseña `ps5` si no la cambiaste) y ejecuta
 
@@ -201,7 +200,7 @@ Para actualizar desde la 1.0.3 o anteriores, inicia la actualización una vez a 
 sudo systemd-run --unit=emufive-update --collect /opt/ps5-on-ps4/bin/ps5-update install
 ```
 
-Instala todas las actualizaciones que faltan (desde la 1.0.0 o la 1.0.1 eso incluye los paquetes del navegador de la 1.0.2, unos 110 MB); después reinicia desde la pantalla de inicio. Desde la 1.0.4, la actualización de software en Ajustes funciona. Las instalaciones nuevas usan el `ps5-ps4-rootfs.tar.xz` de la versión 1.0.16.
+Instala todas las actualizaciones que faltan (desde la 1.0.0 o la 1.0.1 eso incluye los paquetes del navegador de la 1.0.2, unos 110 MB); después reinicia desde la pantalla de inicio. Desde la 1.0.4, la actualización de software en Ajustes funciona. Las instalaciones nuevas usan el `ps5-ps4-rootfs.tar.xz` de la versión 1.0.17.
 
 ## Estructura del proyecto
 
@@ -232,7 +231,7 @@ Instala todas las actualizaciones que faltan (desde la 1.0.0 o la 1.0.1 eso incl
 
 Si EmuFive te resulta útil, puedes apoyar el proyecto con Bitcoin:
 
-BTC: `bc1q7w5ns9vsguseppllpy609yhwrtq3v56g94mjde`
+BTC: `bc1qurykr6wjwsajpatrsyhmvutz3xy526jumncm4l`
 
 ## Licencia
 

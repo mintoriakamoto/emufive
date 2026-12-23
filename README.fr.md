@@ -92,7 +92,7 @@ Il vous faut :
 
 Étapes :
 
-1. Depuis les [versions de PS4 Multiboot](https://github.com/blue0x1/ps4-multiboot/releases), téléchargez `bzImage`, `initramfs.cpio.gz`, `bootargs.txt` et `linux-2048mb.bin`. (`ps4-mesa.tar.xz` n'est pas nécessaire : EmuFive inclut PS4 Mesa.)
+1. Depuis les [versions de PS4 Multiboot](https://github.com/blue0x1/ps4-multiboot/releases), téléchargez `bzImage`, `initramfs.cpio.gz`, `bootargs.txt` et `linux-2048mb-gaming.bin`. (`ps4-mesa.tar.xz` n'est pas nécessaire : EmuFive inclut PS4 Mesa.)
 2. Depuis les [versions d'EmuFive](https://github.com/blue0x1/EmuFive/releases), téléchargez `ps5-ps4-rootfs.tar.xz` (ou compilez-le, voir [Compilation](#building)). Gardez son nom : PS4 Multiboot trouve les systèmes grâce au `-ps4-rootfs` qu'il contient.
 3. Activez le serveur FTP de GoldHEN et copiez les fichiers sur la PS4 (port 2121) :
 
@@ -100,9 +100,9 @@ Il vous faut :
    |---|---|
    | `bzImage`, `initramfs.cpio.gz`, `bootargs.txt` | `/data/linux/boot/` |
    | `ps5-ps4-rootfs.tar.xz` | `/user/home/` |
-   | `linux-2048mb.bin` | `/data/payloads/` |
+   | `linux-2048mb-gaming.bin` | `/data/payloads/` |
 
-4. Lancez `linux-2048mb.bin` depuis le menu des payloads de GoldHEN.
+4. Lancez `linux-2048mb-gaming.bin` depuis le menu des payloads de GoldHEN.
 
    > **Soyez patient :** après le lancement du payload, la TV peut afficher **« No signal » ou un écran noir pendant 1 à 2 minutes** pendant que Linux démarre. C'est normal.
 
@@ -160,8 +160,9 @@ Ce projet ne contient aucun logiciel système PS5 ni aucun jeu. N'utilisez que d
 | The King is Watching | PS4 Pro | 1.0.12 | Jouable, 55–60 IPS |
 | Wizard with a Gun | PS4 Pro | 1.0.12 | Tourne, 20–30 IPS, saccades ; la lueur d'un portail reste à l'écran |
 | Another Crab's Treasure | PS4 Pro | 1.0.15 | Tourne, 12–17 IPS ; des artefacts restent à l'écran |
-| Minecraft Dungeons 2 | PS4 Slim | 1.0.12 | Tourne avec internet coupé, 20–30 IPS |
 | SteamWorld Build | PS4 Slim | 1.0.15 | Tourne, 6–10 IPS ; le premier lancement prend environ 40 min, les suivants environ 17 min avec Garder les shaders compilés |
+| Bendy: Lone Wolf | PS4 | 1.0.17 | Tourne, environ 21 IPS |
+| Poppy Playtime: Chapter 1 | PS4 | 1.0.17 | Tourne, environ 10 IPS |
 
 </details>
 
@@ -185,15 +186,13 @@ Vous avez testé un jeu ? Ouvrez une [issue](https://github.com/blue0x1/EmuFive/
 <a id="changelog"></a>
 ## Journal des modifications
 
-### 1.0.16 (2026-11-26)
+### 1.0.17 (2026-11-27)
 
-- Un nouveau look pour l'écran d'accueil, désormais par défaut : les tuiles des jeux en haut et l'image du jeu choisi en dessous, dans votre couleur d'accent d'Apparence. L'ancienne disposition reste sous le nom Aurora (ancien) dans Paramètres, Apparence.
-- Une page de profil (choisissez votre image en haut) avec votre niveau de trophées, vos notifications, jeux et trophées ; un Centre de contrôle sur la touche PS ; une Bibliothèque de jeux avec des onglets Tous les jeux, Disque de la PS4, Clé USB et PC ; une page pour les codes de triche.
-- YouTube dans Médias, avec son interface TV pour la manette.
-- Les sauvegardes peuvent être copiées d'elles-mêmes sur la clé USB à la fermeture d'un jeu (Paramètres, Sauvegardes), et elles incluent maintenant les sauvegardes et trophées de KytyPS5 de tous les profils.
-- Les shaders compilés peuvent être exportés vers une clé USB et importés depuis elle, pour que les jeux se chargent plus vite dès la première fois sur une autre PS4 du même modèle. Vos propres jaquettes peuvent être importées depuis un dossier `PS5-covers`.
-- KytyPS5 passe à upstream 93cce66 : les dessins mesh de la PS5 tournent en compute sur la PS4, interpolation plus douce et correction des jeux qui attendaient le GPU indéfiniment (Invincible VS « GameThread timed out »). Nouveau réglage par jeu : Mémoire GPU Garlic, désactivé par défaut.
-- Les shaders que Mesa ne peut pas compiler sont gardés, et Copier les journaux sur USB les inclut (#76).
+- Les thèmes Clair et Minuit fonctionnent désormais dans la nouvelle disposition de l'écran d'accueil et toutes ses pages, et le clavier à l'écran suit aussi le thème.
+- Le partage s'ouvre tout de suite (il prenait plus de dix secondes) et son texte est lisible dans tous les thèmes.
+- Avatars animés : des emoji animés, ou vos propres photos et GIF depuis une clé USB ou le dossier partagé du PC (Mes images ; les GIF bougent). Paramètres, Apparence peut arrêter le mouvement.
+- Le navigateur Internet a le nouveau look, dans votre thème et votre couleur d'accent.
+- Les avatars dessins et photos qui ne se chargent pas sont remplacés par de nouveaux.
 
 Pour mettre à jour depuis la 1.0.3 ou avant, lancez la mise à jour une fois à la main, car l'ancienne mise à jour du logiciel n'y arrive pas : activez SSH dans les Paramètres, connectez-vous avec `ssh ps5@<adresse de la PS4>` (mot de passe `ps5` si vous ne l'avez pas changé) et lancez
 
@@ -201,7 +200,7 @@ Pour mettre à jour depuis la 1.0.3 ou avant, lancez la mise à jour une fois à
 sudo systemd-run --unit=emufive-update --collect /opt/ps5-on-ps4/bin/ps5-update install
 ```
 
-Elle installe toutes les mises à jour manquantes (depuis la 1.0.0 ou la 1.0.1, cela inclut les paquets du navigateur de la 1.0.2, environ 110 Mo), puis redémarrez depuis l'écran d'accueil. À partir de la 1.0.4, la mise à jour du logiciel dans les Paramètres fonctionne. Les nouvelles installations utilisent le `ps5-ps4-rootfs.tar.xz` de la version 1.0.16.
+Elle installe toutes les mises à jour manquantes (depuis la 1.0.0 ou la 1.0.1, cela inclut les paquets du navigateur de la 1.0.2, environ 110 Mo), puis redémarrez depuis l'écran d'accueil. À partir de la 1.0.4, la mise à jour du logiciel dans les Paramètres fonctionne. Les nouvelles installations utilisent le `ps5-ps4-rootfs.tar.xz` de la version 1.0.17.
 
 ## Organisation du projet
 
@@ -232,7 +231,7 @@ Elle installe toutes les mises à jour manquantes (depuis la 1.0.0 ou la 1.0.1, 
 
 Si EmuFive vous est utile, vous pouvez soutenir le projet en Bitcoin :
 
-BTC: `bc1q7w5ns9vsguseppllpy609yhwrtq3v56g94mjde`
+BTC: `bc1qurykr6wjwsajpatrsyhmvutz3xy526jumncm4l`
 
 ## Licence
 
