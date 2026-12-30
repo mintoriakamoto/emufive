@@ -21,7 +21,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$ROOT/out"
 KYTY_URL=https://github.com/KytyPS5/KytyPS5.git
-KYTY_COMMIT=93cce66564bdced2fc7054ca9794451dfeef4d9d
+KYTY_COMMIT=d3e325159e5ce6cdb580c6f6b360430489fd0cda
 SRC="$ROOT/build/kytyps5"
 PATCHES="$ROOT/patches/kytyps5"
 IMAGE=ps5-on-ps4-kyty-builder

@@ -6,69 +6,10 @@ sceNpUnregisterNpReachabilityStateCallback was missing (It Takes Two calls it).
 The normal log shows how a game opens and first reads the controller, for games
 that get no input (TMNT: Shredder's Revenge).
 
-A gamepad that is remapped while a button is held no longer closes the emulator:
-upstream KytyPS5 373dc13b by TheCruZ.
+(The held button on a remap is in the base now: upstream KytyPS5 373dc13b by TheCruZ.)
 
-diff --git a/src/graphics/presentation/systemOverlay.cpp b/src/graphics/presentation/systemOverlay.cpp
-index b5359e47..751ce426 100644
---- a/src/graphics/presentation/systemOverlay.cpp
-+++ b/src/graphics/presentation/systemOverlay.cpp
-@@ -744,7 +744,7 @@ bool ProcessSystemOverlayInput(const SDL_Event& event) {
- 		}
- 		return true;
- 	}
--	if (event.type == SDL_EVENT_GAMEPAD_REMOVED) {
-+	if (event.type == SDL_EVENT_GAMEPAD_REMOVED || event.type == SDL_EVENT_GAMEPAD_REMAPPED) {
- 		if (g_input_active && g_input_controller) {
- 			QueueInput({InputKind::ResetController, g_input_session, 0, 0.0f, 0.0f});
- 		}
-diff --git a/src/graphics/presentation/window/hostInput.cpp b/src/graphics/presentation/window/hostInput.cpp
-index 6695f6c8..90eeb8a6 100644
---- a/src/graphics/presentation/window/hostInput.cpp
-+++ b/src/graphics/presentation/window/hostInput.cpp
-@@ -728,6 +728,12 @@ void HostInputDisconnectGamepad(int id) {
- 	HostInputDisconnectGamepadTouchPad(id);
- }
- 
-+// A new mapping sends no releases for what the old one held; this clears every pad's input.
-+void HostInputRemapGamepad(int id) {
-+	Controller::ResetInputState();
-+	HostInputDisconnectGamepad(id);
-+}
-+
- void HostInputInit(SDL_Window* window) {
- 	GetInputMap();
- 	g_mouse_window = window;
-diff --git a/src/graphics/presentation/window/hostInput.h b/src/graphics/presentation/window/hostInput.h
-index 00f3d218..a3ef8d1c 100644
---- a/src/graphics/presentation/window/hostInput.h
-+++ b/src/graphics/presentation/window/hostInput.h
-@@ -27,6 +27,7 @@ void               HostInputMouseMotion(float x, float y);
- void               HostInputPadButton(int id, int sdl_button, bool down);
- void               HostInputPadTrigger(int id, bool left, int value);
- void               HostInputDisconnectGamepad(int id);
-+void               HostInputRemapGamepad(int id);
- void               HostInputSetTouchPadMode(bool enabled);
- void               HostInputToggleTouchPadMode();
- void               HostInputToggleGamepadTouchPad(int id);
-diff --git a/src/graphics/presentation/window/window.cpp b/src/graphics/presentation/window/window.cpp
-index e54e3acf..d6bb8f2f 100644
---- a/src/graphics/presentation/window/window.cpp
-+++ b/src/graphics/presentation/window/window.cpp
-@@ -317,7 +317,10 @@ static void GameEventFinger([[maybe_unused]] const EventFinger& f) {
- }
- 
- static void GameEventController([[maybe_unused]] const EventController& f) {
--	EXIT_NOT_IMPLEMENTED(f.remapped);
-+	if (f.remapped) {
-+		HostInputRemapGamepad(f.id);
-+		return;
-+	}
- 
- #ifdef KYTY_DBG_INPUT
- 	if (f.added || f.removed) {
 diff --git a/src/libs/controller.cpp b/src/libs/controller.cpp
-index 7cddfa14..4833adb6 100644
+index 7cddfa146a2b4b831604a2a74a90c72ef4da84db..4833adb69605169c3cd2ba6220c1a55770a1454f 100644
 --- a/src/libs/controller.cpp
 +++ b/src/libs/controller.cpp
 @@ -1247,6 +1247,28 @@ bool PadInitialized() {
@@ -150,7 +91,7 @@ index 7cddfa14..4833adb6 100644
  		pad_fill_data(&data[i], states[i], connected, connected_count);
  	}
 diff --git a/src/libs/libNet.cpp b/src/libs/libNet.cpp
-index 8b8e8e92..4307e742 100644
+index 8b8e8e92286c51fc528010b3039b5f306cd96e43..4307e742e9a3f174cfa0f3879635b856722c9338 100644
 --- a/src/libs/libNet.cpp
 +++ b/src/libs/libNet.cpp
 @@ -358,6 +358,7 @@ LIB_DEFINE(InitNet_1_NpManager) {
@@ -162,7 +103,7 @@ index 8b8e8e92..4307e742 100644
  	LIB_FUNC("XDncXQIJUSk", NpManager::NpGetOnlineId);
  	LIB_FUNC("rbknaUjpqWo", NpManager::NpGetAccountIdA);
 diff --git a/src/libs/network.cpp b/src/libs/network.cpp
-index 5dc353b3..b138e684 100644
+index 5dc353b3f2f5995a01efd5bfe54395810b3e55ae..b138e684834e928b171dd324ae3c9b1b9c71bdea 100644
 --- a/src/libs/network.cpp
 +++ b/src/libs/network.cpp
 @@ -4310,6 +4310,12 @@ int KYTY_SYSV_ABI NpRegisterNpReachabilityStateCallback(void* /*callback*/, void
@@ -179,7 +120,7 @@ index 5dc353b3..b138e684 100644
  	PRINT_NAME();
  
 diff --git a/src/libs/network.h b/src/libs/network.h
-index cf640222..e1d1705a 100644
+index cf640222ba7df7bbd04af8bc6350be8c13278078..e1d1705a0e6b2a2bb22e176e9963086522d4a6fa 100644
 --- a/src/libs/network.h
 +++ b/src/libs/network.h
 @@ -225,6 +225,7 @@ void KYTY_SYSV_ABI NpRegisterGamePresenceCallback(void* callback, void* userdata
@@ -190,48 +131,3 @@ index cf640222..e1d1705a 100644
  int KYTY_SYSV_ABI  NpGetNpId(int user_id, NpId* np_id);
  int KYTY_SYSV_ABI  NpGetOnlineId(int user_id, NpOnlineId* online_id);
  int KYTY_SYSV_ABI  NpGetAccountIdA(int user_id, uint64_t* account_id);
-diff --git a/tests/HostInputTests.cpp b/tests/HostInputTests.cpp
-index 4fb8636e..74917584 100644
---- a/tests/HostInputTests.cpp
-+++ b/tests/HostInputTests.cpp
-@@ -93,6 +93,11 @@ void SetTouchPad(int id, int finger, bool down, float x, float y, bool click) {
- 	}
- }
- void SetRightStick(int, int, int) {}
-+void ResetInputState() {
-+	guest_buttons = 0;
-+	guest_stick   = {128, 128};
-+	guest_touch   = false;
-+}
- void ToggleGyroEmulation(int) {}
- void CycleSetting(Setting) {}
- } // namespace Libs::Controller
-@@ -177,6 +182,20 @@ void TestTriggerLifecycleReset() {
- 	Check(guest_buttons == PAD_BUTTON_CROSS, "shutdown retained a previous trigger press");
- }
- 
-+void TestRemapReleasesHeldInput() {
-+	Inputs inputs;
-+	physical_stick = {SDL_JOYSTICK_AXIS_MIN, SDL_JOYSTICK_AXIS_MAX};
-+	HostInputPadTrigger(1, true, 255);
-+	HostInputToggleGamepadTouchPad(1);
-+	Check(HostInputGamepadDrawButton(1, true) && guest_touch, "gamepad drawing did not start");
-+	HostInputRemapGamepad(1);
-+	Check(guest_buttons == 0 && !guest_touch && guest_stick == std::array {0, 255} &&
-+	          !HostInputGamepadAxis(1, true, 127),
-+	      "remap did not release held input or restore the current stick");
-+	HostInputPadTrigger(1, true, 255);
-+	Check(guest_buttons == PAD_BUTTON_CROSS, "remap retained a previous trigger press");
-+}
-+
- // Runs one window loop iteration at time_ms and returns its event wait.
- Sint32 WaitAt(Uint64 time_ms) {
- 	now = time_ms;
-@@ -265,6 +284,7 @@ int main() {
- 	TestKeyboardSwitchesFromGamepadTouchPad();
- 	TestIndependentTriggerEdges();
- 	TestTriggerLifecycleReset();
-+	TestRemapReleasesHeldInput();
- 	TestTouchPadSwipes();
- 	TestDisabledMappingTabs();
- 	Config::Shutdown();

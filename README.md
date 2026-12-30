@@ -226,6 +226,7 @@ Tested a game? Open an [issue](https://github.com/blue0x1/EmuFive/issues) with t
 - Mesa's shader cache is kept at up to 4 GB (`MESA_SHADER_CACHE_MAX_SIZE`), so the PS4's slow storage never evicts a compiled shader mid-game and causes stutter.
 - KytyPS5 is pinned to the PS4's second Jaguar cluster (cores 2–7), leaving the first cluster (cores 0–1) free for the home screen, Bluetooth and USB. The home button no longer stalls waiting for a free core during heavy GPU scenes.
 - Five security and reliability fixes for saves backup and restore, and for importing animated GIF avatars (see [PR #2](https://github.com/mintoriakamoto/emufive/pull/2) for the full list).
+- **Newer emulator base, not yet run on a PS4.** KytyPS5 moves from its 25 November source to 2 December (54 upstream changes: 23 to shader translation, two of them cutting shader compile time, plus graphics fixes for wrong pictures). All 56 patches are carried over and every patched file compiles; nobody has played a game on it yet. `scripts/dev-deploy.sh` puts a build on a PS4 and reads back the FPS log to compare.
 
 ### 1.0.21 (2026-12-30)
 
