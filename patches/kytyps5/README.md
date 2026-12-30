@@ -11,6 +11,9 @@ Moved there from `93cce66` (54 upstream commits). Four patches changed with the 
 | 0037 | Its CLZERO emulation is dropped: upstream emulates CLZERO itself now |
 | 0055 | The held-button-on-remap fix is dropped: it was upstream `373dc13b`, now in the base |
 
+Patch 0060 (PDEP and PEXT on the PS4's CPU) was added after the move; `tools/jaguar-test` checks it
+against the real instructions on a PC.
+
 The play recording the PS4 build is optimized with (`profile/`) was made on the old base. Code
 upstream changed since is built without it until a new recording is made (see `scripts/build-kyty.sh`).
 
