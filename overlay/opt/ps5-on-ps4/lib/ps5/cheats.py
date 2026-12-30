@@ -121,6 +121,8 @@ def trainer_to_plan(data):
     end = text.find("</Trainer>")
     if end < 0:
         raise ValueError("not a cheat trainer file")
+    if "<!DOCTYPE" in text or "<!ENTITY" in text:   # A trainer has neither; entities can blow up in memory.
+        raise ValueError("not a cheat trainer file")
     root = ET.fromstring(text[:end + len("</Trainer>")])
     mods = []
     for cheat in root.iter("Cheat"):

@@ -15,7 +15,7 @@
 #
 # When vvvv is not used (e.g. VPERMQ) the field is set to 1111 (complement=0).
 
-import struct, sys, pathlib
+import pathlib
 
 def byte3(W: int, vvvv: int, L: int, pp: int) -> int:
     return ((1 - W) << 7) | ((0xF ^ vvvv) << 3) | (L << 2) | pp

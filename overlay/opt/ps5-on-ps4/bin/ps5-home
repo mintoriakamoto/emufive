@@ -65,7 +65,7 @@ SETTINGS = store.Settings()
 ui.apply_theme(SETTINGS["theme"], SETTINGS["accent"])
 i18n.set_language(SETTINGS["menu_language"])
 from ps5.ui import (ACCENT, ART_SOFT, ART_TEXT, BACK, BAD, DIALOG, DIM, DOWN, GOLD, GOOD,  # noqa: E402
-                    GUIDE, INK, KEY, KEY_ON, LEFT, OK, OPTIONS, PAGE_DOWN, PAGE_UP, PANEL, PANEL_LINE,
+                    GUIDE, INK, KEY, LEFT, OK, OPTIONS, PAGE_DOWN, PAGE_UP, PANEL, PANEL_LINE,
                     RIGHT, SOFT, SQUARE, TRIANGLE, UP, WHITE, px)
 
 pygame = ui.pygame
@@ -2414,7 +2414,6 @@ class SettingsScreen(RowList):
 
     def draw_page(self, c):
         h = self.home
-        size = c.s.get_size()
         vivid = ui.ACCENT
         draw_luxe_cover(c, 170)
         a = ease_out(self.appear)

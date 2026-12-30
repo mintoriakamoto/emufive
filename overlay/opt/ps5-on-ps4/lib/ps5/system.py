@@ -1041,56 +1041,67 @@ def remove_covers():
     return True, "Your own covers were removed. Games show their own pictures again."
 
 
+def _no_links(folder, names):
+    """shutil.copytree's ignore: a backup's symbolic links are left out. A link on the drive could
+    point anywhere on the PS4, and its target would be copied into the saves."""
+    return [n for n in names if os.path.islink(os.path.join(folder, n))]
+
+
 def restore_saves(name):
+    """Puts a backup's saves back, all of it or nothing: every folder is first copied from the
+    drive next to its place (the slow step, where a pulled drive or a full disk stops it), and only
+    then are the folders swapped in. The saves from before stay as .before-restore folders."""
     source = os.path.join(SAVES_DIR, name)
     if not os.path.isdir(source):
         return False, "That backup is not on the USB drive any more."
-
-    mark_file = os.path.join(source, BACKUP_MARK)
-    if os.path.isfile(mark_file):
-        try:
-            with open(mark_file, encoding="utf-8") as f:
-                mark_content = f.read()
-            if "v2" not in mark_content and os.path.isdir(os.path.join(store.KYTY_WORK, "users")):
-                return False, "Old backup format detected. Profiles exist on this PS4; restore would lose them. Contact support if needed."
-        except (OSError, ValueError):
-            pass
-
-        parts = [(os.path.join(source, part), folder) for part, folder in save_parts()
-                 if os.path.isdir(os.path.join(source, part))]
+    # What a backup holds is told by its folders, not by the text in its mark: every backup with
+    # the mark has data/ and kytyps5/ (all profiles); one without is an older copy of ~/data.
+    if os.path.isfile(os.path.join(source, BACKUP_MARK)):
+        parts = [(os.path.join(source, part), folder) for part, folder in save_parts()]
+        # Profiles in the backup that this PS4 does not have yet.
         for path in glob.glob(os.path.join(source, "kytyps5", "users", "*", "_*")):
             if os.path.basename(path) not in SAVE_FOLDERS:
                 continue
-            relpath_obj = os.path.relpath(path, os.path.join(source, "kytyps5"))
-            if ".." in relpath_obj:
-                continue
-            folder = os.path.join(store.KYTY_WORK, relpath_obj)
+            folder = os.path.join(store.KYTY_WORK, os.path.relpath(path, os.path.join(source, "kytyps5")))
             if (path, folder) not in parts:
                 parts.append((path, folder))
+        # Never through a link: not the part itself, and not the profile folder above it.
+        parts = [(path, folder) for path, folder in parts
+                 if os.path.isdir(path) and not os.path.islink(path)
+                 and not os.path.islink(os.path.dirname(path))]
     else:
-        parts = [(source, DATA_DIR)]
+        parts = [(source, DATA_DIR)]    # An older backup: a copy of ~/data.
+    if not parts:
+        return False, "That backup has no saves in it."
 
-    done = []
+    staged, swapped = [], []            # (folder, its copy), then (folder, its .before-restore or None)
     try:
         for path, folder in parts:
-            before = folder + ".before-restore"
             temp = folder + ".restore-temp"
-            if os.path.isdir(before):
-                shutil.rmtree(before)
             os.makedirs(os.path.dirname(folder), exist_ok=True)
-
+            shutil.rmtree(temp, ignore_errors=True)     # Left by a restore that was cut off.
+            staged.append((folder, temp))
+            shutil.copytree(path, temp, ignore=_no_links)
+        for folder, temp in staged:
+            before = folder + ".before-restore"
             if os.path.isdir(folder):
+                shutil.rmtree(before, ignore_errors=True)
                 os.rename(folder, before)
-                done.append((folder, before))
-
-            shutil.copytree(path, temp)
-            os.replace(temp, folder)
+                swapped.append((folder, before))
+            else:
+                before = None
+            os.rename(temp, folder)
+            if before is None:
+                swapped.append((folder, None))
     except (OSError, shutil.Error) as error:
-        shutil.rmtree(temp, ignore_errors=True)
-        for folder, before in reversed(done):
-            if os.path.isdir(before):
+        for folder, before in reversed(swapped):
+            if before is None:                  # It was not there before the restore.
+                shutil.rmtree(folder, ignore_errors=True)
+            elif os.path.isdir(before):
                 shutil.rmtree(folder, ignore_errors=True)
                 os.rename(before, folder)
+        for _, temp in staged:
+            shutil.rmtree(temp, ignore_errors=True)
         return False, f"Restore failed: {error}"
     return True, f"Saves restored from {name}. The ones before are kept as .before-restore folders."
 

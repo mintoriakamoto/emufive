@@ -5,6 +5,7 @@
 # mount outside udev, which is not allowed to mount by itself.
 MNT=/media/ps5-usb
 action="$1" dev="$2"
+type=""       # Not whatever udev's environment has under this name.
 
 # Unmounts the drive even while files on it are still open. A drive pulled out
 # while a game had files open stayed mounted with nothing behind it, and the
