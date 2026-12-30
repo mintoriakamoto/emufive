@@ -59,6 +59,10 @@ def admin(*args, timeout=30):
 # --------------------------------------------------------------------------------------------
 # Games.
 
+_GAME_ID = re.compile(r"^[A-Za-z0-9_-]{1,36}$")
+_GAME_VERSION = re.compile(r"[^A-Za-z0-9._ -]")
+
+
 class Game:
     """A game folder (with eboot.bin and sce_sys) or a .zar dump. The pictures are loaded by the
     home screen; this is what can be read without pygame. sys_dir is the game's sce_sys folder; for
@@ -83,12 +87,16 @@ class Game:
             names = param.get("localizedParameters", {})
             language = names.get("defaultLanguage", "en-US")
             name = (names.get(language) or names.get("en-US") or {}).get("titleName")
-            if name:
-                self.title = name.replace("™", "").replace("®", "").strip()
-            self.title_id = param.get("titleId", "")
-            self.version = param.get("contentVersion", "")
+            if isinstance(name, str) and name.strip():
+                self.title = name.replace("™", "").replace("®", "").replace("\0", "").strip()
+            # A param.json on a drive can hold anything: only text is taken as text (a number as
+            # the title ID or the version stopped the home screen when the tile was drawn).
+            title_id, version = param.get("titleId"), param.get("contentVersion")
+            # The title ID names files and folders (shaders, covers, trophies): never a path.
+            self.title_id = title_id if isinstance(title_id, str) and _GAME_ID.match(title_id) else ""
+            self.version = _GAME_VERSION.sub("", version)[:32] if isinstance(version, str) else ""
             self.full_hd = bool(int(param.get("attribute3") or 0) & 4)     # As in VideoOutGetOutputStatus.
-        except (OSError, ValueError, AttributeError):
+        except (OSError, ValueError, AttributeError, TypeError):
             pass
         # A .zar keeps the key it had before its title ID was read (its play time and options).
         self.key = store.game_key(path, "" if self.zar else self.title_id)

@@ -35,9 +35,11 @@ add)
         let_go
     fi
     case "$ID_FS_TYPE" in
-        exfat|vfat) opts="uid=1000,gid=1000,fmask=0022,dmask=0022" ;;
-        ntfs)       opts="uid=1000,gid=1000,fmask=0022,dmask=0022"; type="-t ntfs3" ;;
-        *)          opts="" ;;
+        exfat|vfat) opts="nosuid,nodev,uid=1000,gid=1000,fmask=0022,dmask=0022" ;;
+        ntfs)       opts="nosuid,nodev,uid=1000,gid=1000,fmask=0022,dmask=0022"; type="-t ntfs3" ;;
+        # A Linux file system keeps its own owners and modes: a drive must not bring a program
+        # that runs as root (setuid) or a device file.
+        *)          opts="nosuid,nodev" ;;
     esac
     mkdir -p "$MNT"
     # shellcheck disable=SC2086

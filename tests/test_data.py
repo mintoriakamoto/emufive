@@ -71,3 +71,21 @@ def test_trainer_is_read():
 def test_bad_trainer_is_refused(data):
     with pytest.raises(ValueError):
         cheats.trainer_to_plan(data)
+
+
+@pytest.mark.parametrize("param", [
+    {"titleId": 5, "contentVersion": 1},
+    {"titleId": "PPSA00001", "attribute3": [1]},
+    {"titleId": "PPSA\u000000001", "localizedParameters": {"defaultLanguage": "en-US", "en-US": {"titleName": 7}}},
+    ["not", "a", "table"],
+])
+def test_game_with_a_strange_param_json_is_still_a_game(tmp_path, param):
+    """A game folder on a USB drive is not trusted: whatever its param.json holds, the home screen
+    gets text for the title, the title ID and the version."""
+    from ps5 import system
+    folder = tmp_path / "Some Game"
+    (folder / "sce_sys").mkdir(parents=True)
+    (folder / "sce_sys/param.json").write_text(json.dumps(param))
+    game = system.Game(str(folder))
+    assert isinstance(game.title, str) and isinstance(game.title_id, str) and isinstance(game.version, str)
+    assert "\0" not in game.title_id and isinstance(game.subtitle(), str)

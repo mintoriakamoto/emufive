@@ -546,7 +546,9 @@ def _locate(pid, mem, plan, writes):
     when several places fit it is not known which is right (None)."""
     file_key = f"{plan.get('id')}_{plan.get('version')}_{len(writes)}"
     known = store.read_json(LIVE_FILE)
-    anchor = next(w for w in writes if any(w[2]))
+    anchor = next((w for w in writes if any(w[2])), None)
+    if anchor is None:              # Only zeros as original bytes: nothing to find the game by.
+        return None
     if known.get("pid") == pid and known.get("file") == file_key:
         address = int(known.get("address", 0))
         if _fits(mem, writes, anchor[1], address):

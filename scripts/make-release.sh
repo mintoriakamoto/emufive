@@ -43,7 +43,7 @@ cd "$ROOT"
 if [ -z "$SINCE" ]; then
     # The newest version tag, with or without a v (GitHub releases are tagged 1.0.0).
     SINCE="$(git tag -l | grep -E '^v?[0-9]+\.[0-9]+\.[0-9]+$' | awk '{v = $0; sub(/^v/, "", v); print v " " $0}' \
-        | sort -V -k1,1 | tail -n 1 | cut -d' ' -f2)"
+        | sort -V -k1,1 | tail -n 1 | cut -d' ' -f2 || true)"
     [ -n "$SINCE" ] || die "No release tag yet. Tag the commit of the last release first (git tag 1.0.0 COMMIT), or give --since."
     [ "${SINCE#v}" != "$VERSION" ] || die "$SINCE is already tagged. Make the release before tagging it."
 fi

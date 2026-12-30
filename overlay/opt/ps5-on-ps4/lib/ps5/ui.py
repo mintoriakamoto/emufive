@@ -121,6 +121,7 @@ def init_display(size=None, windowed=False, overscan=0):
     pygame.display.flip()
     real_w, real_h = screen.get_size()
     area = screen
+    overscan = max(0, min(20, overscan))    # A damaged settings file: 100 left no picture at all.
     if overscan:
         mx, my = int(real_w * overscan / 200), int(real_h * overscan / 200)
         area = screen.subsurface(pygame.Rect(mx, my, real_w - 2 * mx, real_h - 2 * my))

@@ -4713,7 +4713,8 @@ class TrophyList(Modal):
         x0 = 90
         c.circle(LUXE_INK, x0 + 50, 96 - rise, 58)
         c.circle(accent, x0 + 50, 96 - rise, 54, 2)
-        c.blit(ui.circle_image(self.game.icon, px(96)), x0 + 50, 96 - rise, "center")
+        if self.game.icon is not None:      # A game without icon0.png, or one not loaded yet.
+            c.blit(ui.circle_image(self.game.icon, px(96)), x0 + 50, 96 - rise, "center")
         tx = x0 + 130
         c.text(i18n.translate("Trophies").upper(), 13, tx, 46 - rise, accent, True)
         c.text(c.t.fit(self.title, 32, ui.W - tx - 420, True), 32, tx, 64 - rise, WHITE, True)
@@ -6008,6 +6009,7 @@ class Home:
             with open(REOPEN) as f:
                 category = int(f.read().strip())
             os.remove(REOPEN)
+            category = max(0, min(len(SettingsScreen.CATEGORIES) - 1, category))
             self.push(SettingsScreen(self, category, focus="rows"))
         except (OSError, ValueError):
             pass

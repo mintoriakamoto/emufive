@@ -21,6 +21,8 @@ MAGIC, VERSION1 = 0x169F52D6, 0x61BF3A01
 ENTRY = struct.Struct(">IIII")      # Name offset (top bit: file), then file or folder fields.
 TABLE_LIMIT = 64 * 1024 * 1024      # Names and file tree: a game has far less.
 FILE_LIMIT = 48 * 1024 * 1024       # A picture or param.json.
+FOLDER_LIMIT = 100_000              # Entries in one folder.
+TOP_FOLDERS = 64                    # Folders at the top that are looked into for sce_sys.
 CACHE = os.path.expanduser("~/.cache/ps5-on-ps4/zar")
 
 _zstd = None
@@ -109,6 +111,8 @@ class Archive:
         is_file, _, start, count, _ = self._entry(index)
         if is_file:
             return []
+        if count > FOLDER_LIMIT:
+            raise ValueError("a folder of the .zar file is too large")
         found = []
         for i in range(start, start + count):
             file, name, *_ = self._entry(i)
@@ -155,10 +159,13 @@ class Archive:
 
     def game_folder(self):
         """Where sce_sys is: the archive's top, or the one folder at its top ("PPSA12345/")."""
-        if self.lookup("sce_sys") is not None:
+        top = self.children(0)
+        if any(name.lower() == "sce_sys" for name, _, _ in top):
             return ""
-        for name, _, is_file in self.children(0):
-            if not is_file and self.lookup(name + "/sce_sys") is not None:
+        # Each folder is looked into once, and only the first few: looking every name up from the
+        # top again took minutes for an archive made of thousands of empty folders.
+        for name, index, is_file in [entry for entry in top if not entry[2]][:TOP_FOLDERS]:
+            if any(child.lower() == "sce_sys" for child, _, _ in self.children(index)):
                 return name + "/"
         return None
 

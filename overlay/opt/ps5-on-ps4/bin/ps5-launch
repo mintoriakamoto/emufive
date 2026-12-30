@@ -301,19 +301,31 @@ def main():
     unreal_settings = unreal.table(game)
     tell_no_swap()
     started = time.monotonic()
-    child = start_locked(args, settings, games, game, work) if settings["cheats"] else None
-    is_locked = child is not None
-    if child is None:
-        child = subprocess.Popen(args)
+    # KytyPS5 runs on cores 2-7, leaving cores 0-1 for the PS4's system processes (ps5-home,
+    # Bluetooth, USB). The Jaguar has two 4-core clusters; this keeps the first one mostly free, so
+    # the home button never stalls waiting for a core. Set on the launcher before the start and
+    # taken over by the game: set on the running game it only moved its first thread, and a locked
+    # game is found only after it made its threads. Not on a machine with fewer cores.
+    try:
+        own_cores = os.sched_getaffinity(0)
+        game_cores = own_cores - {0, 1}
+        if len(game_cores) >= 4:
+            os.sched_setaffinity(0, game_cores)
+    except OSError:
+        own_cores = None
+    try:
+        child = start_locked(args, settings, games, game, work) if settings["cheats"] else None
+        is_locked = child is not None
+        if child is None:
+            child = subprocess.Popen(args)
+    finally:
+        if own_cores:
+            try:
+                os.sched_setaffinity(0, own_cores)
+            except OSError:
+                pass
     if is_locked and "--game-patch" in args:
         threading.Thread(target=tell_unused_cheats, args=(child,), daemon=True).start()
-    # Pin KytyPS5 to cores 2–7, leaving cores 0–1 for the PS4's system processes (ps5-home,
-    # Bluetooth, USB). The Jaguar has two 4-core clusters; this keeps the game on the second
-    # cluster and the first cluster free, so the home button never stalls waiting for a core.
-    try:
-        os.sched_setaffinity(child.pid, set(range(2, os.cpu_count() or 8)))
-    except OSError:
-        pass
     # A stop request for the launcher goes to the game.
     for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
         signal.signal(sig, lambda number, _frame: child.send_signal(number))
