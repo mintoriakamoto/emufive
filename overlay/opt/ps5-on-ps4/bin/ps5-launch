@@ -12,8 +12,10 @@
 #   - a notice says to save when memory is getting low, before it runs out,
 #   - when the game ends, $XDG_RUNTIME_DIR/ps5-last-game.json says how it ran (for Report a test
 #     on the home screen), and a crash saves a report with the log (lib/ps5/report.py),
+#   - in Unreal games that have it, the picture sharpness is set in the running game (unreal.py),
 #   - with the cheat manager on, the cheats turned on for this game version go to KytyPS5
-#     (--game-patch $XDG_RUNTIME_DIR/ps5-cheats.json).
+#     (--game-patch $XDG_RUNTIME_DIR/ps5-cheats.json), and the game runs locked in (locked.py): a
+#     cheat is program code, and must not reach anything but the game.
 # Exits with KytyPS5's exit code (128 + the signal when it was stopped by one).
 #   ps5-launch GAME [extra KytyPS5 options...]
 import json
@@ -22,10 +24,11 @@ import shutil
 import signal
 import subprocess
 import sys
+import threading
 import time
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "lib"))
-from ps5 import cheats, report, store, system  # noqa: E402
+from ps5 import cheats, locked, report, store, system, unreal  # noqa: E402
 
 KYTY = "/opt/kytyps5/kyty_emulator"
 STATE = os.path.join(system.RUNTIME, "ps5-game.json")
@@ -145,6 +148,47 @@ def kyty_options(settings, games, game, profile):
     return args + games.options(game.key, settings)
 
 
+def notify(title, text):
+    try:
+        subprocess.Popen([sys.executable, NOTIFY, title, text, "--seconds", "6"], stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL)
+    except OSError:
+        pass
+
+
+def tell_unused_cheats(child):
+    """KytyPS5 only uses cheats where they surely belong in the game's code. Says so when it found
+    no such place in the first minute."""
+    for _ in range(60):
+        time.sleep(1)
+        if child.poll() is not None:
+            return
+    try:
+        with open(system.GAME_LOG, encoding="utf-8", errors="replace") as f:
+            text = f.read(4 * 1024 * 1024)
+    except OSError:
+        return
+    if "Game cheat: waiting" in text and "Successfully applied cheat" not in text:
+        print("ps5-launch: the cheats don't fit this game and are not used", flush=True)
+        notify("Cheats are off", "The cheats don't fit this game, so it starts without them.")
+
+
+def tell_no_swap():
+    """Once per start of the PS4: without a swap file (ps5-swap found no room) big games are closed."""
+    told = os.path.join(system.RUNTIME, "ps5-no-swap-told")
+    try:
+        with open("/proc/swaps", encoding="ascii") as f:
+            if len(f.readlines()) > 1 or os.path.exists(told):
+                return
+        with open(told, "w", encoding="ascii"):
+            pass
+    except OSError:
+        return
+    print("ps5-launch: there is no swap file", flush=True)
+    notify("No room for the swap file", "Big games may run out of memory. Free some space on the EmuFive disk, then "
+                                        "restart the PS4.")
+
+
 def cheat_options(settings, game):
     """--game-patch with the cheats turned on for this game version (cheat manager on)."""
     try:
@@ -159,11 +203,37 @@ def cheat_options(settings, game):
         names = str(error)
     if isinstance(names, str):
         print(f"ps5-launch: cheats not used: {names}", flush=True)
+        notify("Cheats are off", "The cheats don't fit this game, so it starts without them.")
         return []
     if not names:
         return []
     print("ps5-launch: cheats: " + ", ".join(names), flush=True)
     return ["--game-patch", CHEATS]
+
+
+def start_locked(args, settings, games, game, work):
+    """The game, shut in (locked.py) because the cheat manager is on: cheats are program code by
+    others. None when it starts as usual; `args` is then without cheats."""
+    with_cheats = "--game-patch" in args
+    if "--network-connected" in args and not with_cheats:
+        return None         # The game may use the local network, and has no cheats now.
+    # Not the USB drive: other people's files stay out.
+    before = os.environ["KYTY_MOUNTS"]
+    data = os.path.join(system.DATA_DIR, game.title_id or "")      # Its own part of /data.
+    os.environ["KYTY_MOUNTS"] = "/data=" + data
+    try:
+        child = locked.start(args, game, work, read=[CHEATS] if with_cheats else [],
+                             write=[data, system.FAILED_SHADERS, system.LAST_SHADERS])
+        print("ps5-launch: the game is locked in (cheats can be used)", flush=True)
+        return child
+    except OSError as error:
+        print(f"ps5-launch: the game could not be locked in ({error}), so cheats are not used", flush=True)
+    os.environ["KYTY_MOUNTS"] = before
+    if with_cheats:
+        at = args.index("--game-patch")
+        del args[at:at + 2]
+        notify("Cheats are off", "The game could not be started safely with cheats.")
+    return None
 
 
 def main():
@@ -191,6 +261,10 @@ def main():
     os.environ["KYTY_GPU_SHARED_MEMORY"] = "1" if settings["gpu_shared_memory"] else "0"
     # Patches 0040 and 0041: the GPU submit thread and fewer memory traps (Settings > Games, per game).
     os.environ.update(games.speed_environment(game.key, game.title_id, settings))
+    if os.environ.get("KYTY_GPU_SUBMIT_THREAD") == "1":
+        os.environ["KYTY_GPU_RECORD_THREAD"] = "1"   # Patch 0051: the GPU work on three cores.
+        os.environ["KYTY_ASYNC_READBACK"] = "1"      # Patch 0052: only the reading thread waits.
+        os.environ["KYTY_DRAW_THREAD"] = "1"         # Patch 0059: a second core prepares the draws.
     # The PS4 GPU's colour fast clears, depth HiZ and MSAA FMASK leave 8x8-pixel blocks of
     # stale data when a game reads the target back (white dashes in Blue Prince). Mesa's
     # switches turn those shortcuts off.
@@ -203,6 +277,10 @@ def main():
     shutil.rmtree(system.FAILED_SHADERS, ignore_errors=True)
     os.makedirs(system.FAILED_SHADERS, exist_ok=True)
     os.environ["MESA_SPIRV_FAIL_DUMP_PATH"] = system.FAILED_SHADERS
+    # Patch 0049: when the driver itself crashes, Mesa saves nothing; KytyPS5 keeps the newest shaders.
+    shutil.rmtree(system.LAST_SHADERS, ignore_errors=True)
+    os.makedirs(system.LAST_SHADERS, exist_ok=True)
+    os.environ["KYTY_LAST_SHADERS_DIR"] = system.LAST_SHADERS
     os.environ.update(games.environment(game.key, settings))   # Game settings set by variables.
     os.makedirs(system.DATA_DIR, exist_ok=True)
     os.chdir(work)
@@ -219,8 +297,16 @@ def main():
         os.remove(PAUSED)
     except OSError:
         pass
+    # Before the start: the first pictures must have the right size already (KytyPS5 keeps their memory).
+    unreal_settings = unreal.table(game)
+    tell_no_swap()
     started = time.monotonic()
-    child = subprocess.Popen(args)
+    child = start_locked(args, settings, games, game, work) if settings["cheats"] else None
+    is_locked = child is not None
+    if child is None:
+        child = subprocess.Popen(args)
+    if is_locked and "--game-patch" in args:
+        threading.Thread(target=tell_unused_cheats, args=(child,), daemon=True).start()
     # Pin KytyPS5 to cores 2–7, leaving cores 0–1 for the PS4's system processes (ps5-home,
     # Bluetooth, USB). The Jaguar has two 4-core clusters; this keeps the game on the second
     # cluster and the first cluster free, so the home button never stalls waiting for a core.
@@ -231,12 +317,19 @@ def main():
     # A stop request for the launcher goes to the game.
     for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
         signal.signal(sig, lambda number, _frame: child.send_signal(number))
-    state = {"pid": child.pid, "path": path, "title": game.title, "key": game.key}
+    state = {"pid": child.pid, "path": path, "title": game.title, "key": game.key, "locked": is_locked}
     try:
         store.write_private(STATE, json.dumps(state) + "\n")
     except OSError:
         pass
+    # Picture sharpness (Unreal games). Read from the file each time: it can change in the game's
+    # menu while the game is paused.
+    sharpness = unreal.start(child.pid, unreal_settings,
+                             lambda: store.Games(profile["id"]).sharpness(game.key, game.title_id))
     code, for_memory = wait_watching_memory(child)
+    if sharpness:
+        sharpness.set()
+    games = store.Games(profile["id"])     # Again: the menu may have changed it during the game.
     played = time.monotonic() - started
     try:
         with open(PAUSED) as f:
@@ -252,10 +345,16 @@ def main():
 
 def settings_used(settings, games, game):
     """The settings worth knowing in a report, in words."""
-    used = ["GPU-shared memory " + ("on" if settings["gpu_shared_memory"] else "off")]
+    used = ["Locked in"] if store.read_json(STATE).get("locked") else []
+    used += ["GPU-shared memory " + ("on" if settings["gpu_shared_memory"] else "off")]
     for name, label, _ in store.SPEED_OPTIONS:
         used.append(label + (" on" if games.speed(game.key, game.title_id, settings, name) else " off"))
     entry = games.get(game.key)
+    if unreal.table(game):
+        used.append("Picture sharpness " + (f"{value}%" if (value := games.sharpness(game.key, game.title_id))
+                                            else "the game's own"))
+    elif entry.get("output_4k"):
+        used.append("Picture sharpness 4K")
     for name, label, _ in store.GAME_OPTIONS:
         if entry.get(name) or settings.data.get("default_" + name):
             used.append(label)

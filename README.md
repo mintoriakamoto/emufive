@@ -127,6 +127,7 @@ Something not working? See [Troubleshooting](TROUBLESHOOTING.md): the fixes for 
 - **USB drive:** the `PS5` folder at the top of the drive (exFAT is best; NTFS works too).
 - **PS4 drive:** `/user/home/PS5`, copied with GoldHEN FTP (not when EmuFive itself is on a USB drive).
 - **A PC:** a shared folder on Windows or Linux. In Settings, turn on **Use games from PC**, set the address, share and login, then Connect.
+- **`.exfat` images:** a game kept as one `.exfat` file works from the USB drive and the PS4 drive, not from a PC.
 
 ## Games
 
@@ -138,18 +139,18 @@ This project contains no PS5 system software and no games. Use only games you ow
 | Game | Console | EmuFive | Result |
 |---|---|---|---|
 | God of War Sons of Sparta | PS4 Pro | 1.0.0 | Playable, about 40 FPS and more |
-| Hollow Knight: Silksong | PS4 Pro | 1.0.1 | Playable, 60 FPS |
+| Hollow Knight: Silksong | PS4 Pro | 1.0.20 | Playable, 60 FPS |
 | Plants vs. Zombies: Replanted | PS4 Pro | 1.0.4 | Playable, locked 60 FPS |
 | Vampire Survivors | PS4 Slim | 1.0.4 | Playable, stable 60 FPS |
 | God of War Sons of Sparta | PS4 Slim | 1.0.6 | Runs, 20–30 FPS, unstable |
 | Golfing Over It with Alva Majo | PS4 Slim | 1.0.6 | Playable |
 | My Little Puppy | PS4 Slim | 1.0.6 | Runs, 3–15 FPS (20–25 in empty areas) |
-| DREDGE | PS4 Pro | 1.0.8 | Playable |
+| DREDGE | PS4 Pro | 1.0.21 | Playable, 33–59 FPS |
 | Mundaun | PS4 Pro | 1.0.8 | Runs; colours are wrong (too bright, shifted) and menus stutter |
 | Animal Well | PS4 Pro | 1.0.9 | Playable, 42–44 FPS |
-| Teardown | PS4 Pro | 1.0.9 | Runs, 9–12 FPS in game (about 20 in light scenes) with GPU-shared memory |
+| Teardown | PS4 Pro | 1.0.18 | Runs, about 18 FPS in game with GPU-shared memory |
 | Teardown | PS4 Slim | 1.0.9 | Runs, about 15 FPS on small maps, 1–4 on large maps |
-| Invincible VS | PS4 Pro | 1.0.9 | Starts, 4–5 FPS; not playable yet |
+| Invincible VS | PS4 Pro | 1.0.21 | Runs, 10–15 FPS in a fight with frame generation on, with stutters; Conquest is black on the right side |
 | Blue Prince | PS4 Pro | 1.0.10 | Playable, about 25 FPS |
 | Wytchwood | PS4 Pro | 1.0.10 | Playable, stable 30 FPS |
 | Hades II | PS4 Slim | 1.0.10 | Runs, 20–25 FPS in game (10–15 in menus), stutters |
@@ -161,14 +162,14 @@ This project contains no PS5 system software and no games. Use only games you ow
 | Mouse P.I. for Hire | PS4 Pro | 1.0.12 | Runs, 4–22 FPS with stutters and crackling sound |
 | Anger Foot | PS4 Pro | 1.0.12 | Runs, about 4 FPS |
 | Another Crab's Treasure | PS4 Pro | 1.0.15 | Runs, 12–17 FPS; graphics artifacts stay on screen |
-| Dispatch | PS4 Pro | 1.0.15 | Runs, about 35 FPS (45 in the menu), no sound; drops to 11 FPS in fights, then runs out of memory |
+| Dispatch | PS4 Pro | 1.0.19 | Runs, about 37 FPS with GPU-shared memory off and the TV set to 1080p; runs out of memory after about 5 minutes |
 | SteamWorld Build | PS4 Slim | 1.0.15 | Runs, 6–10 FPS; the first start takes about 40 min, later ones about 17 min with Keep compiled shaders |
 | Hello Neighbor | PS4 Pro | 1.0.17 | Runs, 10–15 FPS; mesh shaders emulated as compute (patch 0044) |
 | Bendy: Lone Wolf | PS4 Pro | 1.0.17 | Runs, about 21 FPS; some areas are white |
 | Poppy Playtime: Chapter 1 | PS4 Pro | 1.0.17 | Playable to the end, 15–20 FPS with the speed settings on |
 | NINJA GAIDEN: Ragebound | PS4 Pro | 1.0.17 | Playable, 53 FPS |
 | Poppy Playtime: Chapter 4 | PS4 Pro | 1.0.17 | Runs, about 29 FPS (7–55) |
-| Taxi Chaos 2 | PS4 Pro | 1.0.17 | Runs, slow (tested without the speed settings) |
+| Taxi Chaos 2 | PS4 Pro | 1.0.18 | Runs, about 10 FPS (1–26) with the speed settings on; too slow to play |
 | Human Fall Flat | PS4 Pro | 1.0.17 | Runs, slow (tested without the speed settings) |
 | TEKKEN 3 | PS4 Pro | 1.0.17 | Runs, slow in one test; didn't start in another |
 | Mewgenics | PS4 Pro | 1.0.17 | Playable, 35–45 FPS in game with GPU-shared memory off (drops to about 9 at times); crashes after Play with it on |
@@ -181,6 +182,8 @@ This project contains no PS5 system software and no games. Use only games you ow
 | Christmas Mutilator | PS4 Pro | 1.0.17 | Runs, 5–12 FPS |
 | The Walking Dead: Streets of Survival | PS4 Pro | 1.0.17 | Playable, 40–60 FPS |
 | Jay and Silent Bob: Chronic Blunt Punch | PS4 Pro | 1.0.17 | Playable, 40–60 FPS with small stutters |
+| Castlevania Dominus Collection | PS4 Pro | 1.0.18 | Playable, 50–60 FPS |
+| Triangle Strategy | PS4 Pro | 1.0.17 | Runs, 5–10 FPS |
 
 </details>
 
@@ -217,20 +220,21 @@ Tested a game? Open an [issue](https://github.com/blue0x1/EmuFive/issues) with t
 
 ## Changelog
 
-### This fork, on top of 1.0.17
+### This fork, on top of 1.0.21
 
 - **Hello Neighbor** now runs (10–15 FPS) now that mesh shader draws run as compute (patch `0044`, added in 1.0.16).
 - Mesa's shader cache is kept at up to 4 GB (`MESA_SHADER_CACHE_MAX_SIZE`), so the PS4's slow storage never evicts a compiled shader mid-game and causes stutter.
 - KytyPS5 is pinned to the PS4's second Jaguar cluster (cores 2–7), leaving the first cluster (cores 0–1) free for the home screen, Bluetooth and USB. The home button no longer stalls waiting for a free core during heavy GPU scenes.
 - Five security and reliability fixes for saves backup and restore, and for importing animated GIF avatars (see [PR #2](https://github.com/mintoriakamoto/emufive/pull/2) for the full list).
 
-### 1.0.17 (2026-11-27)
+### 1.0.21 (2026-12-30)
 
-- The Light and Midnight themes now work in the new home screen layout and all its pages, and the on-screen keyboard follows the theme too.
-- Share opens at once (it took over ten seconds) and its text is readable in every theme.
-- Animated avatars: animated emoji, or your own photos and GIFs from a USB drive or the PC's shared folder (My pictures; GIFs move). Settings, Appearance can stop the movement.
-- The Internet browser has the new look, in your theme and accent color.
-- Cartoon and photo avatars that fail to load are replaced by new ones.
+- **Fixed: big wrong shapes and wrong colors** that could appear with GPU-shared memory on, for example in DREDGE.
+- **Faster in busy scenes.** A second CPU core now prepares the draws: DREDGE went from about 32 to 34 FPS in its slowest views. Light scenes stay the same. It belongs to **GPU submit thread** in the game's settings; turn that off if a game has trouble.
+- **Frame generation** (in the game's settings, off by default): draws an extra picture between every two of the game. It looks smoother, but the game itself isn't faster. Best for games with 25 to 50 FPS.
+- **Fan setting** (Settings > System > Fan): the fan can start earlier, at 70, 65 or 60 °C. That's cooler, but louder.
+- **Game files are always read completely.** A read that was cut short is now finished.
+- **New About page.**
 
 To update from 1.0.3 or earlier, start the update once by hand, since the old Software update cannot: turn on SSH in Settings, connect with `ssh ps5@<PS4 address>` (password `ps5` unless you changed it) and run
 
@@ -238,7 +242,7 @@ To update from 1.0.3 or earlier, start the update once by hand, since the old So
 sudo systemd-run --unit=emufive-update --collect /opt/ps5-on-ps4/bin/ps5-update install
 ```
 
-It installs every update you are missing (from 1.0.0 or 1.0.1 that includes 1.0.2's browser packages, about 110 MB), then restart from the home screen. From 1.0.4 on, Software update in Settings works. New installs use the `ps5-ps4-rootfs.tar.xz` of the 1.0.17 release.
+It installs every update you are missing (from 1.0.0 or 1.0.1 that includes 1.0.2's browser packages, about 110 MB), then restart from the home screen. From 1.0.4 on, Software update in Settings works. New installs use the `ps5-ps4-rootfs.tar.xz` of the 1.0.21 release.
 
 ## Project layout
 

@@ -2996,6 +2996,60 @@
 "it": "Temperatura e carico",
 "pt": "Temperatura e carga"
 },
+"Fan speed": {
+"ar": "سرعة المروحة",
+"fr": "Vitesse du ventilateur",
+"tr": "Fan hızı",
+"es": "Velocidad del ventilador",
+"de": "Lüfterdrehzahl",
+"it": "Velocità della ventola",
+"pt": "Velocidade do ventilador"
+},
+"Console default": {
+"ar": "الوضع الافتراضي للجهاز",
+"fr": "Réglage de la console",
+"tr": "Konsol varsayılanı",
+"es": "Predeterminado de la consola",
+"de": "Standard der Konsole",
+"it": "Predefinito della console",
+"pt": "Padrão do console"
+},
+"70 °C  ·  Cooler": {
+"ar": "70 °C  ·  أبرد",
+"fr": "70 °C  ·  Plus frais",
+"tr": "70 °C  ·  Daha serin",
+"es": "70 °C  ·  Más fresco",
+"de": "70 °C  ·  Kühler",
+"it": "70 °C  ·  Più fresco",
+"pt": "70 °C  ·  Mais fresco"
+},
+"65 °C  ·  Cool, louder": {
+"ar": "65 °C  ·  بارد، صوت أعلى",
+"fr": "65 °C  ·  Frais, plus bruyant",
+"tr": "65 °C  ·  Serin, daha sesli",
+"es": "65 °C  ·  Fresco, más ruido",
+"de": "65 °C  ·  Kühl, lauter",
+"it": "65 °C  ·  Fresco, più rumore",
+"pt": "65 °C  ·  Fresco, mais ruído"
+},
+"60 °C  ·  Coolest, loudest": {
+"ar": "60 °C  ·  الأبرد والأعلى صوتًا",
+"fr": "60 °C  ·  Le plus frais, le plus bruyant",
+"tr": "60 °C  ·  En serin, en sesli",
+"es": "60 °C  ·  El más fresco y ruidoso",
+"de": "60 °C  ·  Am kühlsten, am lautesten",
+"it": "60 °C  ·  Il più fresco e rumoroso",
+"pt": "60 °C  ·  O mais fresco e ruidoso"
+},
+"A lower temperature makes the fan start earlier: cooler, but louder.": {
+"ar": "كلما كانت الحرارة أقل تعمل المروحة أبكر: أبرد لكن بصوت أعلى.",
+"fr": "Une température plus basse fait démarrer le ventilateur plus tôt : plus frais, mais plus bruyant.",
+"tr": "Daha düşük sıcaklıkta fan daha erken hızlanır: daha serin ama daha sesli.",
+"es": "Con una temperatura más baja el ventilador acelera antes: más fresco, pero más ruido.",
+"de": "Bei niedrigerer Temperatur läuft der Lüfter früher an: kühler, aber lauter.",
+"it": "Con una temperatura più bassa la ventola accelera prima: più fresco, ma più rumoroso.",
+"pt": "Com uma temperatura mais baixa o ventilador acelera antes: mais fresco, porém mais barulhento."
+},
 "Console temperature": {
 "ar": "حرارة الجهاز",
 "fr": "Température de la console",
@@ -6686,6 +6740,33 @@
 "it": "Premi OPTIONS su un gioco per attivare o disattivare queste due opzioni solo per quel gioco. Teardown va più veloce senza, quindi lì partono disattivate.",
 "pt": "Pressione OPTIONS em um jogo para ligar ou desligar estas duas opções só nesse jogo. Teardown roda mais rápido sem elas, então começam desligadas nele."
 },
+"Frame generation": {
+"ar": "توليد الإطارات",
+"fr": "Génération d'images",
+"tr": "Kare üretimi",
+"es": "Generación de fotogramas",
+"de": "Zwischenbilder erzeugen",
+"it": "Generazione di fotogrammi",
+"pt": "Geração de quadros"
+},
+"Draws an extra picture between every two of the game: smoother, not faster. Best for games with 25 to 50 FPS.": {
+"ar": "يرسم صورة إضافية بين كل صورتين من اللعبة: حركة أنعم، وليس سرعة أعلى. الأفضل للألعاب بين 25 و50 إطارًا في الثانية.",
+"fr": "Dessine une image de plus entre deux images du jeu : plus fluide, pas plus rapide. Idéal pour les jeux entre 25 et 50 FPS.",
+"tr": "Oyunun her iki karesi arasına ek bir kare çizer: daha akıcı, daha hızlı değil. 25 ile 50 FPS arasındaki oyunlar için en iyisi.",
+"es": "Dibuja una imagen extra entre cada dos del juego: más fluido, no más rápido. Ideal para juegos de 25 a 50 FPS.",
+"de": "Zeichnet ein zusätzliches Bild zwischen je zwei Bildern des Spiels: flüssiger, nicht schneller. Am besten für Spiele mit 25 bis 50 FPS.",
+"it": "Disegna un'immagine in più tra ogni due del gioco: più fluido, non più veloce. Ideale per giochi da 25 a 50 FPS.",
+"pt": "Desenha uma imagem extra entre cada duas do jogo: mais suave, não mais rápido. Ideal para jogos de 25 a 50 FPS."
+},
+"Skip mesh draws": {
+"ar": "تخطي رسومات Mesh",
+"fr": "Ignorer les dessins mesh",
+"tr": "Mesh çizimlerini atla",
+"es": "Omitir dibujos mesh",
+"de": "Mesh-Zeichnungen überspringen",
+"it": "Salta i disegni mesh",
+"pt": "Pular desenhos mesh"
+},
 "Garlic GPU memory": {
 "ar": "ذاكرة GPU من نوع Garlic",
 "fr": "Mémoire GPU Garlic",
@@ -7603,5 +7684,266 @@
 "de": "Der Speicher des Spiels konnte nicht geändert werden.",
 "it": "Impossibile modificare la memoria del gioco.",
 "pt": "Não foi possível alterar a memória do jogo."
+},
+"Picture sharpness": {
+"ar": "حدة الصورة",
+"fr": "Netteté de l'image",
+"tr": "Görüntü keskinliği",
+"es": "Nitidez de la imagen",
+"de": "Bildschärfe",
+"it": "Nitidezza dell'immagine",
+"pt": "Nitidez da imagem"
+},
+"The game's own": {
+"ar": "إعداد اللعبة نفسها",
+"fr": "Celle du jeu",
+"tr": "Oyunun kendi ayarı",
+"es": "La del juego",
+"de": "Wie im Spiel",
+"it": "Quella del gioco",
+"pt": "A do próprio jogo"
+},
+"Fastest": {
+"ar": "الأسرع",
+"fr": "La plus rapide",
+"tr": "En hızlı",
+"es": "La más rápida",
+"de": "Am schnellsten",
+"it": "La più veloce",
+"pt": "A mais rápida"
+},
+"Sharper": {
+"ar": "أوضح",
+"fr": "Plus nette",
+"tr": "Daha keskin",
+"es": "Más nítida",
+"de": "Schärfer",
+"it": "Più nitida",
+"pt": "Mais nítida"
+},
+"Sharpest": {
+"ar": "الأوضح",
+"fr": "La plus nette",
+"tr": "En keskin",
+"es": "La más nítida",
+"de": "Am schärfsten",
+"it": "La più nitida",
+"pt": "A mais nítida"
+},
+"Sharper is slower. A new choice works at once; the game's own needs a restart.": {
+"ar": "كلما زادت الحدة قلّت السرعة. يُطبَّق الاختيار الجديد فورًا، أما إعداد اللعبة نفسها فيتطلب إعادة تشغيلها.",
+"fr": "Plus c'est net, plus c'est lent. Un nouveau choix agit aussitôt ; celle du jeu demande de le relancer.",
+"tr": "Keskinlik arttıkça hız düşer. Yeni seçim hemen uygulanır; oyunun kendi ayarı için oyunu yeniden başlatın.",
+"es": "Cuanto más nítida, más lento. El cambio se aplica al momento; la del juego necesita reiniciarlo.",
+"de": "Schärfer ist langsamer. Eine neue Wahl wirkt sofort; „Wie im Spiel“ braucht einen Neustart des Spiels.",
+"it": "Più nitida è più lenta. La nuova scelta vale subito; quella del gioco richiede il riavvio.",
+"pt": "Quanto mais nítida, mais lento. A nova escolha vale na hora; a do próprio jogo exige reiniciá-lo."
+},
+"Sharper is slower. Some games always draw at one size. Used the next time the game starts.": {
+"ar": "كلما زادت الحدة قلّت السرعة. بعض الألعاب ترسم دائمًا بحجم واحد. يُستخدم عند تشغيل اللعبة في المرة القادمة.",
+"fr": "Plus c'est net, plus c'est lent. Certains jeux gardent toujours la même taille. S'applique au prochain lancement du jeu.",
+"tr": "Keskinlik arttıkça hız düşer. Bazı oyunlar hep aynı boyutta çizer. Oyun bir sonraki açılışında kullanılır.",
+"es": "Cuanto más nítida, más lento. Algunos juegos dibujan siempre al mismo tamaño. Se usa la próxima vez que se inicie el juego.",
+"de": "Schärfer ist langsamer. Manche Spiele zeichnen immer in derselben Größe. Gilt beim nächsten Start des Spiels.",
+"it": "Più nitida è più lenta. Alcuni giochi disegnano sempre alla stessa dimensione. Vale dal prossimo avvio del gioco.",
+"pt": "Quanto mais nítida, mais lento. Alguns jogos desenham sempre no mesmo tamanho. Vale na próxima vez que o jogo iniciar."
+},
+"Faster": {
+"ar": "أسرع",
+"fr": "Plus rapide",
+"tr": "Daha hızlı",
+"es": "Más rápida",
+"de": "Schneller",
+"it": "Più veloce",
+"pt": "Mais rápida"
+},
+  "Add a cheat file from USB": {
+    "ar": "إضافة ملف غش من USB",
+    "fr": "Ajouter un fichier de triche depuis l'USB",
+    "tr": "USB'den hile dosyası ekle",
+    "es": "Añadir un archivo de trucos desde USB",
+    "de": "Cheat-Datei von USB hinzufügen",
+    "it": "Aggiungi un file di trucchi da USB",
+    "pt": "Adicionar um arquivo de trapaças do USB"
+  },
+  "Delete this cheat file": {
+    "ar": "حذف ملف الغش هذا",
+    "fr": "Supprimer ce fichier de triche",
+    "tr": "Bu hile dosyasını sil",
+    "es": "Eliminar este archivo de trucos",
+    "de": "Diese Cheat-Datei löschen",
+    "it": "Elimina questo file di trucchi",
+    "pt": "Excluir este arquivo de trapaças"
+  },
+  "Delete this cheat file? The file on the USB drive stays.": {
+    "ar": "حذف ملف الغش هذا؟ يبقى الملف على وحدة USB.",
+    "fr": "Supprimer ce fichier de triche ? Le fichier sur la clé USB reste.",
+    "tr": "Bu hile dosyası silinsin mi? USB sürücüsündeki dosya kalır.",
+    "es": "¿Eliminar este archivo de trucos? El archivo de la unidad USB se queda.",
+    "de": "Diese Cheat-Datei löschen? Die Datei auf dem USB-Laufwerk bleibt.",
+    "it": "Eliminare questo file di trucchi? Il file sull'unità USB resta.",
+    "pt": "Excluir este arquivo de trapaças? O arquivo no USB continua lá."
+  },
+  "Cheat files on the USB drive": {
+    "ar": "ملفات الغش على وحدة USB",
+    "fr": "Fichiers de triche sur la clé USB",
+    "tr": "USB sürücüsündeki hile dosyaları",
+    "es": "Archivos de trucos en la unidad USB",
+    "de": "Cheat-Dateien auf dem USB-Laufwerk",
+    "it": "File di trucchi sull'unità USB",
+    "pt": "Arquivos de trapaças no USB"
+  },
+  "Reading the USB drive…": {
+    "ar": "جارٍ قراءة وحدة USB…",
+    "fr": "Lecture de la clé USB…",
+    "tr": "USB sürücüsü okunuyor…",
+    "es": "Leyendo la unidad USB…",
+    "de": "USB-Laufwerk wird gelesen…",
+    "it": "Lettura dell'unità USB…",
+    "pt": "Lendo o USB…"
+  },
+  "No cheat file for this game was found. Make a folder PS5-cheats on the USB drive and put .json, .shn or .mc4 files in it.": {
+    "ar": "لم يُعثر على ملف غش لهذه اللعبة. أنشئ مجلد PS5-cheats على وحدة USB وضع فيه ملفات .json أو .shn أو .mc4.",
+    "fr": "Aucun fichier de triche pour ce jeu. Créez un dossier PS5-cheats sur la clé USB et mettez-y des fichiers .json, .shn ou .mc4.",
+    "tr": "Bu oyun için hile dosyası bulunamadı. USB sürücüsünde PS5-cheats klasörü oluşturup içine .json, .shn veya .mc4 dosyaları koyun.",
+    "es": "No se encontró ningún archivo de trucos para este juego. Crea una carpeta PS5-cheats en la unidad USB y pon en ella archivos .json, .shn o .mc4.",
+    "de": "Keine Cheat-Datei für dieses Spiel gefunden. Lege auf dem USB-Laufwerk einen Ordner PS5-cheats an und kopiere .json-, .shn- oder .mc4-Dateien hinein.",
+    "it": "Nessun file di trucchi per questo gioco. Crea una cartella PS5-cheats sull'unità USB e mettici file .json, .shn o .mc4.",
+    "pt": "Nenhum arquivo de trapaças para este jogo. Crie uma pasta PS5-cheats no USB e coloque nela arquivos .json, .shn ou .mc4."
+  },
+  "A cheat is program code. Only add files from people you trust. The game runs locked in: the cheat can't run commands, use the internet or read your files, but a bad one can crash the game or spoil this game's saves.": {
+    "ar": "الغش عبارة عن شيفرة برمجية. أضف فقط ملفات من أشخاص تثق بهم. تعمل اللعبة داخل بيئة مغلقة: لا يستطيع الغش تنفيذ أوامر أو استخدام الإنترنت أو قراءة ملفاتك، لكن الغش السيئ قد يوقف اللعبة أو يفسد حفظ هذه اللعبة.",
+    "fr": "Une triche est du code. N'ajoutez que des fichiers de personnes de confiance. Le jeu tourne isolé : la triche ne peut pas lancer de commandes, utiliser Internet ni lire vos fichiers, mais une mauvaise peut faire planter le jeu ou abîmer ses sauvegardes.",
+    "tr": "Hile bir program kodudur. Yalnızca güvendiğiniz kişilerin dosyalarını ekleyin. Oyun kilitli bir alanda çalışır: hile komut çalıştıramaz, interneti kullanamaz, dosyalarınızı okuyamaz; ama kötü bir hile oyunu çökertebilir veya bu oyunun kayıtlarını bozabilir.",
+    "es": "Un truco es código de programa. Añade solo archivos de personas de confianza. El juego funciona aislado: el truco no puede ejecutar comandos, usar internet ni leer tus archivos, pero uno malo puede bloquear el juego o dañar sus partidas guardadas.",
+    "de": "Ein Cheat ist Programmcode. Füge nur Dateien von Leuten hinzu, denen du vertraust. Das Spiel läuft abgeschottet: Der Cheat kann keine Befehle ausführen, nicht ins Internet und deine Dateien nicht lesen, aber ein schlechter kann das Spiel abstürzen lassen oder seine Spielstände beschädigen.",
+    "it": "Un trucco è codice di programma. Aggiungi solo file di persone fidate. Il gioco gira isolato: il trucco non può eseguire comandi, usare internet o leggere i tuoi file, ma uno cattivo può bloccare il gioco o rovinare i suoi salvataggi.",
+    "pt": "Uma trapaça é código de programa. Adicione só arquivos de pessoas de confiança. O jogo roda isolado: a trapaça não pode executar comandos, usar a internet nem ler seus arquivos, mas uma ruim pode travar o jogo ou estragar os saves dele."
+  },
+  "Restart the game to use cheats.": {
+    "ar": "أعد تشغيل اللعبة لاستخدام الغش.",
+    "fr": "Relancez le jeu pour utiliser les triches.",
+    "tr": "Hileleri kullanmak için oyunu yeniden başlatın.",
+    "es": "Reinicia el juego para usar trucos.",
+    "de": "Starte das Spiel neu, um Cheats zu benutzen.",
+    "it": "Riavvia il gioco per usare i trucchi.",
+    "pt": "Reinicie o jogo para usar trapaças."
+  },
+  "Cheats are off": {
+    "ar": "الغش متوقف",
+    "fr": "Triches désactivées",
+    "tr": "Hileler kapalı",
+    "es": "Trucos desactivados",
+    "de": "Cheats sind aus",
+    "it": "Trucchi disattivati",
+    "pt": "Trapaças desativadas"
+  },
+  "The game could not be started safely with cheats.": {
+    "ar": "تعذّر تشغيل اللعبة مع الغش بأمان.",
+    "fr": "Le jeu n'a pas pu être lancé avec les triches en toute sécurité.",
+    "tr": "Oyun hilelerle güvenli biçimde başlatılamadı.",
+    "es": "No se pudo iniciar el juego con trucos de forma segura.",
+    "de": "Das Spiel konnte mit Cheats nicht sicher gestartet werden.",
+    "it": "Non è stato possibile avviare il gioco con i trucchi in sicurezza.",
+    "pt": "Não foi possível iniciar o jogo com trapaças com segurança."
+  },
+  "The cheat file is too large.": {
+    "ar": "ملف الغش كبير جدًا.",
+    "fr": "Le fichier de triche est trop grand.",
+    "tr": "Hile dosyası çok büyük.",
+    "es": "El archivo de trucos es demasiado grande.",
+    "de": "Die Cheat-Datei ist zu groß.",
+    "it": "Il file di trucchi è troppo grande.",
+    "pt": "O arquivo de trapaças é grande demais."
+  },
+  "It is for version {v} of this game.": {
+    "ar": "هذا الملف للإصدار {v} من هذه اللعبة.",
+    "fr": "Il est pour la version {v} de ce jeu.",
+    "tr": "Bu oyunun {v} sürümü için.",
+    "es": "Es para la versión {v} de este juego.",
+    "de": "Sie ist für Version {v} dieses Spiels.",
+    "it": "È per la versione {v} di questo gioco.",
+    "pt": "É para a versão {v} deste jogo."
+  },
+  "Adds a Cheats tile to the home screen, to turn on cheats for your games. Cheats can break saves and online play, so back up your saves first. Games run locked in while this is on, so a cheat reaches only its own game.": {
+    "ar": "يضيف مربع الغش إلى الشاشة الرئيسية لتشغيل الغش في ألعابك. قد يفسد الغش الحفظ واللعب عبر الإنترنت، لذا انسخ حفظك احتياطياً أولاً. تعمل الألعاب داخل بيئة مغلقة أثناء تشغيل هذا الخيار، فلا يصل الغش إلا إلى لعبته.",
+    "fr": "Ajoute une tuile Triches à l'écran d'accueil pour activer des triches dans vos jeux. Les triches peuvent abîmer les sauvegardes et le jeu en ligne : sauvegardez-les d'abord. Les jeux tournent isolés tant que c'est activé : une triche n'atteint que son jeu.",
+    "tr": "Ana ekrana, oyunlarınızda hileleri açmak için bir Hileler kutucuğu ekler. Hileler kayıtları ve çevrim içi oyunu bozabilir, bu yüzden önce kayıtlarınızı yedekleyin. Bu açıkken oyunlar kilitli bir alanda çalışır, hile yalnızca kendi oyununa ulaşır.",
+    "es": "Añade un mosaico de Trucos a la pantalla de inicio para activar trucos en tus juegos. Los trucos pueden dañar las partidas guardadas y el juego en línea, así que haz primero una copia. Con esto activado los juegos funcionan aislados y un truco solo alcanza su juego.",
+    "de": "Fügt dem Startbildschirm eine Cheats-Kachel hinzu, um Cheats für deine Spiele einzuschalten. Cheats können Spielstände und Online-Spiel beschädigen, sichere deine Spielstände also zuerst. Solange dies an ist, laufen Spiele abgeschottet, ein Cheat erreicht nur sein eigenes Spiel.",
+    "it": "Aggiunge un riquadro Trucchi alla schermata principale per attivare i trucchi nei tuoi giochi. I trucchi possono rovinare i salvataggi e il gioco online, quindi fai prima un backup. Con questa opzione i giochi girano isolati e un trucco raggiunge solo il suo gioco.",
+    "pt": "Adiciona um bloco Trapaças à tela inicial para ativar trapaças nos seus jogos. Trapaças podem estragar jogos salvos e o jogo online, então faça backup dos seus jogos salvos antes. Com isto ligado os jogos rodam isolados e uma trapaça só alcança o próprio jogo."
+  },
+"Delete compiled shaders": {
+"ar": "حذف المظللات المُجمّعة",
+"fr": "Supprimer les shaders compilés",
+"tr": "Derlenmiş gölgelendiricileri sil",
+"es": "Eliminar shaders compilados",
+"de": "Kompilierte Shader löschen",
+"it": "Elimina gli shader compilati",
+"pt": "Excluir shaders compilados"
+},
+"Deleting compiled shaders…": {
+"ar": "جارٍ حذف المظللات المُجمّعة…",
+"fr": "Suppression des shaders compilés…",
+"tr": "Derlenmiş gölgelendiriciler siliniyor…",
+"es": "Eliminando shaders compilados…",
+"de": "Kompilierte Shader werden gelöscht…",
+"it": "Eliminazione degli shader compilati…",
+"pt": "Excluindo shaders compilados…"
+},
+"Compiled shaders deleted.": {
+"ar": "تم حذف المظللات المُجمّعة.",
+"fr": "Shaders compilés supprimés.",
+"tr": "Derlenmiş gölgelendiriciler silindi.",
+"es": "Shaders compilados eliminados.",
+"de": "Kompilierte Shader gelöscht.",
+"it": "Shader compilati eliminati.",
+"pt": "Shaders compilados excluídos."
+},
+"The shaders could not be deleted: {a}": {
+"ar": "تعذّر حذف المظللات: {a}",
+"fr": "Impossible de supprimer les shaders : {a}",
+"tr": "Gölgelendiriciler silinemedi: {a}",
+"es": "No se pudieron eliminar los shaders: {a}",
+"de": "Die Shader konnten nicht gelöscht werden: {a}",
+"it": "Impossibile eliminare gli shader: {a}",
+"pt": "Não foi possível excluir os shaders: {a}"
+},
+"Delete the compiled shaders of {a}? This frees space. The game makes them again, so it loads slower and stutters more the next time.": {
+"ar": "هل تريد حذف المظللات المُجمّعة للعبة {a}؟ سيوفّر ذلك مساحة. تنشئها اللعبة من جديد، لذلك سيكون تحميلها أبطأ مع تقطّع أكثر في المرة القادمة.",
+"fr": "Supprimer les shaders compilés de {a} ? Cela libère de l'espace. Le jeu les recrée : il se chargera plus lentement et saccadera davantage la prochaine fois.",
+"tr": "{a} oyununun derlenmiş gölgelendiricileri silinsin mi? Bu yer açar. Oyun bunları yeniden oluşturur, bu yüzden bir sonraki sefer daha yavaş yüklenir ve daha çok takılır.",
+"es": "¿Eliminar los shaders compilados de {a}? Esto libera espacio. El juego los vuelve a crear, así que la próxima vez cargará más lento y tendrá más tirones.",
+"de": "Kompilierte Shader von {a} löschen? Das schafft Platz. Das Spiel erstellt sie neu und lädt deshalb beim nächsten Mal langsamer und ruckelt mehr.",
+"it": "Eliminare gli shader compilati di {a}? Questo libera spazio. Il gioco li ricrea, quindi la prossima volta si caricherà più lentamente e avrà più scatti.",
+"pt": "Excluir os shaders compilados de {a}? Isso libera espaço. O jogo os cria de novo, então da próxima vez ele carrega mais devagar e trava mais."
+},
+"No room for the swap file": {
+"ar": "لا توجد مساحة لملف المبادلة",
+"fr": "Pas de place pour le fichier d'échange",
+"tr": "Takas dosyası için yer yok",
+"es": "No hay espacio para el archivo de intercambio",
+"de": "Kein Platz für die Auslagerungsdatei",
+"it": "Spazio insufficiente per il file di swap",
+"pt": "Sem espaço para o arquivo de swap"
+},
+"Big games may run out of memory. Free some space on the EmuFive disk, then restart the PS4.": {
+"ar": "قد تنفد الذاكرة في الألعاب الكبيرة. وفّر مساحة على قرص EmuFive ثم أعد تشغيل PS4.",
+"fr": "Les gros jeux peuvent manquer de mémoire. Libérez de l'espace sur le disque EmuFive, puis redémarrez la PS4.",
+"tr": "Büyük oyunlarda bellek yetmeyebilir. EmuFive diskinde yer açın, ardından PS4'ü yeniden başlatın.",
+"es": "Los juegos grandes pueden quedarse sin memoria. Libera espacio en el disco de EmuFive y reinicia la PS4.",
+"de": "Großen Spielen kann der Speicher ausgehen. Schaffe Platz auf der EmuFive-Festplatte und starte die PS4 neu.",
+"it": "I giochi grandi possono esaurire la memoria. Libera spazio sul disco di EmuFive, poi riavvia la PS4.",
+"pt": "Jogos grandes podem ficar sem memória. Libere espaço no disco do EmuFive e reinicie o PS4."
+},
+"The cheats don't fit this game, so it starts without them.": {
+"ar": "الغش لا يناسب هذه اللعبة، لذلك ستبدأ من دونه.",
+"fr": "Les triches ne correspondent pas à ce jeu : il démarre sans elles.",
+"tr": "Hileler bu oyuna uymuyor, bu yüzden oyun hilesiz başlıyor.",
+"es": "Los trucos no son para este juego, así que se inicia sin ellos.",
+"de": "Die Cheats passen nicht zu diesem Spiel, deshalb startet es ohne sie.",
+"it": "I trucchi non sono adatti a questo gioco, quindi si avvia senza.",
+"pt": "As trapaças não servem para este jogo, então ele começa sem elas."
 }
 }

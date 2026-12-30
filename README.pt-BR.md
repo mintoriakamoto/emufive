@@ -131,6 +131,7 @@ Algo não funciona? Veja [Solução de problemas](TROUBLESHOOTING.pt-BR.md): as 
 - **Pendrive ou HD USB:** a pasta `PS5` na raiz da unidade (exFAT é o melhor; NTFS também funciona).
 - **Disco do PS4:** `/user/home/PS5`, copiado pelo FTP do GoldHEN (não quando o próprio EmuFive está numa unidade USB).
 - **Um PC:** uma pasta compartilhada no Windows ou Linux. Em Configurações, ative **Usar jogos do PC**, informe o endereço, o compartilhamento e o login, e depois Conectar.
+- **Imagens `.exfat`:** um jogo guardado em um único arquivo `.exfat` funciona da unidade USB e do disco do PS4, não de um PC.
 
 <a id="games"></a>
 ## Jogos
@@ -143,14 +144,14 @@ Este projeto não contém software de sistema do PS5 nem jogos. Use apenas jogos
 | Jogo | Console | EmuFive | Resultado |
 |---|---|---|---|
 | God of War Sons of Sparta | PS4 Pro | 1.0.0 | Jogável, cerca de 40 FPS ou mais |
-| Hollow Knight: Silksong | PS4 Pro | 1.0.1 | Jogável, 60 FPS |
+| Hollow Knight: Silksong | PS4 Pro | 1.0.20 | Jogável, 60 FPS |
 | Plants vs. Zombies: Replanted | PS4 Pro | 1.0.4 | Jogável, 60 FPS travados |
 | Vampire Survivors | PS4 Slim | 1.0.4 | Jogável, 60 FPS estáveis |
 | My Little Puppy | PS4 Slim | 1.0.6 | Roda, 3–15 FPS (20–25 em áreas vazias) |
-| DREDGE | PS4 Pro | 1.0.8 | Jogável |
+| DREDGE | PS4 Pro | 1.0.21 | Jogável, 33–59 FPS |
 | Animal Well | PS4 Pro | 1.0.9 | Jogável, 42–44 FPS |
-| Teardown | PS4 Pro | 1.0.9 | Roda, 9–12 FPS no jogo (cerca de 20 em cenas leves) com memória compartilhada com a GPU |
-| Invincible VS | PS4 Pro | 1.0.9 | Inicia, 4–5 FPS; ainda não jogável |
+| Teardown | PS4 Pro | 1.0.18 | Roda, cerca de 18 FPS no jogo com memória compartilhada com a GPU |
+| Invincible VS | PS4 Pro | 1.0.21 | Roda, 10–15 FPS em uma luta com geração de quadros, com travadas; Conquest fica preto no lado direito |
 | Blue Prince | PS4 Pro | 1.0.10 | Jogável, cerca de 25 FPS |
 | Wytchwood | PS4 Pro | 1.0.10 | Jogável, 30 FPS estáveis |
 | Hades II | PS4 Slim | 1.0.10 | Roda, 20–25 FPS no jogo (10–15 nos menus), com travamentos |
@@ -186,13 +187,14 @@ Testou um jogo? Abra uma [issue](https://github.com/blue0x1/EmuFive/issues) com 
 <a id="changelog"></a>
 ## Registro de alterações
 
-### 1.0.17 (2026-11-27)
+### 1.0.21 (2026-12-30)
 
-- Os temas Claro e Meia-noite agora funcionam no novo layout da tela inicial e em todas as suas páginas, e o teclado na tela também segue o tema.
-- Compartilhar abre na hora (levava mais de dez segundos) e o texto fica legível em todos os temas.
-- Avatares animados: emojis animados, ou suas próprias fotos e GIFs de um pendrive ou da pasta compartilhada do PC (Minhas imagens; GIFs se movem). Configurações, Aparência pode parar o movimento.
-- O navegador de Internet tem o novo visual, no seu tema e cor de destaque.
-- Avatares de desenho e foto que não carregam são trocados por novos.
+- **Corrigido: formas grandes e cores erradas** que podiam aparecer com a memória compartilhada com a GPU, por exemplo em DREDGE.
+- **Mais rápido em cenas cheias.** Um segundo núcleo da CPU agora prepara os desenhos: DREDGE passou de cerca de 32 para 34 FPS nas vistas mais lentas. As cenas leves continuam iguais. Faz parte de **Thread de envio da GPU** nas configurações do jogo; desative se um jogo tiver problemas.
+- **Geração de quadros** (nas configurações do jogo, desativada por padrão): desenha uma imagem extra entre cada duas do jogo. Fica mais fluido, mas o jogo em si não fica mais rápido. Ideal para jogos de 25 a 50 FPS.
+- **Ajuste da ventoinha** (Configurações > Sistema > Ventoinha): ela pode acelerar mais cedo, a 70, 65 ou 60 °C. O console fica mais frio, mas faz mais barulho.
+- **Os arquivos dos jogos são sempre lidos por completo.** Uma leitura interrompida agora é concluída.
+- **Nova página Sobre.**
 
 Para atualizar a partir da 1.0.3 ou anterior, inicie a atualização uma vez à mão, pois a atualização de software antiga não consegue: ative o SSH nas Configurações, conecte com `ssh ps5@<endereço do PS4>` (senha `ps5`, se não a mudou) e execute
 
@@ -200,7 +202,7 @@ Para atualizar a partir da 1.0.3 ou anterior, inicie a atualização uma vez à 
 sudo systemd-run --unit=emufive-update --collect /opt/ps5-on-ps4/bin/ps5-update install
 ```
 
-Ela instala todas as atualizações que faltam (a partir da 1.0.0 ou 1.0.1 isso inclui os pacotes do navegador da 1.0.2, cerca de 110 MB); depois reinicie pela tela inicial. A partir da 1.0.4, a atualização de software nas Configurações funciona. Instalações novas usam o `ps5-ps4-rootfs.tar.xz` da versão 1.0.17.
+Ela instala todas as atualizações que faltam (a partir da 1.0.0 ou 1.0.1 isso inclui os pacotes do navegador da 1.0.2, cerca de 110 MB); depois reinicie pela tela inicial. A partir da 1.0.4, a atualização de software nas Configurações funciona. Instalações novas usam o `ps5-ps4-rootfs.tar.xz` da versão 1.0.21.
 
 ## Estrutura do projeto
 

@@ -6,6 +6,8 @@ import os
 import threading
 import time
 
+from . import unreal
+
 CONFIG_DIR = os.path.expanduser("~/.config/ps5-on-ps4")
 SETTINGS_FILE = os.path.join(CONFIG_DIR, "settings.json")
 GAMES_FILE = os.path.join(CONFIG_DIR, "games.json")
@@ -71,6 +73,8 @@ DEFAULT_SETTINGS = {
     "lightbar_brightness": 100,  # 25, 50, 75, 100 percent
     "controller_mic": True,    # The controller's microphone (on a USB cable)
     "swap_buttons": False,     # X and O swapped
+    # The temperature in °C above which the PS4's fan speeds up; 0: the console's own (about 75).
+    "fan_target": 0,           # FAN_TARGETS
     # Games (all games).
     "default_shader_cache": False,
     "default_perf_overlay": False,
@@ -94,6 +98,10 @@ LIGHTBAR_COLORS = {
     "purple": ("Purple", (150, 40, 255)), "orange": ("Orange", (255, 110, 0)), "pink": ("Pink", (255, 60, 160)),
     "white": ("White", (255, 255, 255)), "cyan": ("Cyan", (0, 220, 255)), "off": ("Off", (0, 0, 0)),
 }
+
+FAN_TARGETS = [(0, "Console default"), (70, "70 °C  ·  Cooler"), (65, "65 °C  ·  Cool, louder"),
+               (60, "60 °C  ·  Coolest, loudest")]
+
 
 def lightbar_rgb(settings):
     """The light bar color with its brightness."""
@@ -129,9 +137,15 @@ GAME_OPTIONS = [
     # Patch 0025: the game sees a 1080p TV, so it draws a quarter of the pixels of 4K.
     ("output_1080p", "Tell the game the TV is 1080p", {"KYTY_OUTPUT_1080P": "1"}),
     ("fsr", "FSR 1 upscaling", {"KYTY_FSR": "1"}),
+    # Patch 0056: an extra picture between every two of the game's, so 30 FPS look like 60. The game
+    # itself is not faster, and the controller answers one refresh (17 ms) later.
+    ("frame_generation", "Frame generation", {"KYTY_FRAMEGEN": "1"}),
     # Patch 0047: GPU-only game memory is write-combined and not snooped (Garlic), as the PS4's own
     # system maps GPU data; faster GPU reads, slow CPU reads. Off by default, try it per game.
     ("garlic_memory", "Garlic GPU memory", {"KYTY_GARLIC_MEMORY": "1"}),
+    # Patch 0048: leaves out the draws that need mesh shaders, which the PS4's GPU lacks. Some
+    # objects are missing, but games that are very slow with them get fast (Minecraft Dungeons II).
+    ("skip_mesh_draws", "Skip mesh draws", {"KYTY_SKIP_MESH_DRAWS": "1"}),
     # KytyPS5 answers the game's PSN sign-in checks as if a user were signed in.
     ("emulate_psn", "Simulated PSN sign-in", ["--emulate-psn"]),
 ]
@@ -147,6 +161,12 @@ SPEED_OPTIONS = [
 SPEED_DEFAULTS = {
     "PPSA15246": {"gpu_submit_thread": False, "fewer_memory_traps": False},  # Teardown, PS4 Pro.
 }
+# Picture sharpness of games that are not Unreal's: the TV the game is told it has. With a screen
+# this large KytyPS5 says 4K, also with KYTY_OUTPUT_1080P. It comes last, after "Render at 1920x1080".
+OUTPUT_4K = ["--screen-width", "3840", "--screen-height", "2160"]
+OUTPUTS = [("1080p", "1080p  ·  Faster"), ("4k", "4K  ·  Sharper")]
+# Picture sharpness (unreal.py) for games where the game's own is far too slow: title ID -> choice.
+SHARPNESS_DEFAULTS = {"PPSA30568": 80}      # Invincible VS: below 1 FPS with its own.
 
 
 def write_private(path, text):
@@ -440,10 +460,27 @@ class Games:
         return {variable: "1" if self.speed(key, title_id, settings, name) else "0"
                 for name, _, variable in SPEED_OPTIONS}
 
+    def sharpness(self, key, title_id):
+        """The picture sharpness (unreal.py) for this game: its own choice, else the known best."""
+        value = self.get(key).get("sharpness")
+        return value if isinstance(value, int) and value in unreal.VALUES else SHARPNESS_DEFAULTS.get(title_id, 0)
+
+    def output(self, key, settings, full_hd):
+        """What a game that is not Unreal's draws for, "1080p" or "4k": its choice here, else the
+        setting for all games, else its own (`full_hd`: 1080p, system.Game)."""
+        entry = self.get(key)
+        if entry.get("output_4k"):
+            return "4k"
+        return "1080p" if entry.get("output_1080p") or settings["default_output_1080p"] or full_hd else "4k"
+
+    def set_output(self, key, value):
+        self.update(key, output_4k=value == "4k", output_1080p=value == "1080p")
+
     def _chosen(self, key, settings):
         entry = self.get(key)
-        return [option for name, _, option in GAME_OPTIONS
-                if entry.get(name) or (settings is not None and settings.data.get("default_" + name))]
+        chosen = [option for name, _, option in GAME_OPTIONS
+                  if entry.get(name) or (settings is not None and settings.data.get("default_" + name))]
+        return chosen + [OUTPUT_4K] if entry.get("output_4k") else chosen
 
     def add_play_time(self, key, seconds):
         entry = self.get(key)
