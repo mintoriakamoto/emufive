@@ -131,6 +131,7 @@ Quelque chose ne marche pas ? Voir [Dépannage](TROUBLESHOOTING.fr.md) : les sol
 - **Clé ou disque USB :** le dossier `PS5` à la racine (exFAT de préférence ; NTFS fonctionne aussi).
 - **Disque de la PS4 :** `/user/home/PS5`, copié avec le FTP de GoldHEN (pas quand EmuFive lui-même est sur un disque USB).
 - **Un PC :** un dossier partagé sous Windows ou Linux. Dans Paramètres, activez **Utiliser les jeux du PC**, indiquez l'adresse, le partage et l'identifiant, puis Connecter.
+- **Images `.exfat` :** un jeu gardé dans un seul fichier `.exfat` fonctionne depuis la clé USB et le disque de la PS4, pas depuis un PC.
 
 <a id="games"></a>
 ## Jeux
@@ -143,14 +144,14 @@ Ce projet ne contient aucun logiciel système PS5 ni aucun jeu. N'utilisez que d
 | Jeu | Console | EmuFive | Résultat |
 |---|---|---|---|
 | God of War Sons of Sparta | PS4 Pro | 1.0.0 | Jouable, environ 40 IPS et plus |
-| Hollow Knight: Silksong | PS4 Pro | 1.0.1 | Jouable, 60 IPS |
+| Hollow Knight: Silksong | PS4 Pro | 1.0.20 | Jouable, 60 IPS |
 | Plants vs. Zombies: Replanted | PS4 Pro | 1.0.4 | Jouable, 60 IPS verrouillés |
 | Vampire Survivors | PS4 Slim | 1.0.4 | Jouable, 60 IPS stables |
 | My Little Puppy | PS4 Slim | 1.0.6 | Tourne, 3–15 IPS (20–25 dans les zones vides) |
-| DREDGE | PS4 Pro | 1.0.8 | Jouable |
+| DREDGE | PS4 Pro | 1.0.21 | Jouable, 33–59 IPS |
 | Animal Well | PS4 Pro | 1.0.9 | Jouable, 42–44 IPS |
-| Teardown | PS4 Pro | 1.0.9 | Tourne, 9–12 IPS en jeu (environ 20 dans les scènes légères) avec la mémoire partagée avec le GPU |
-| Invincible VS | PS4 Pro | 1.0.9 | Démarre, 4–5 IPS ; pas encore jouable |
+| Teardown | PS4 Pro | 1.0.18 | Tourne, environ 18 IPS en jeu avec la mémoire partagée avec le GPU |
+| Invincible VS | PS4 Pro | 1.0.21 | Tourne, 10–15 IPS en combat avec la génération d'images, avec des saccades ; Conquest est noir du côté droit |
 | Blue Prince | PS4 Pro | 1.0.10 | Jouable, environ 25 IPS |
 | Wytchwood | PS4 Pro | 1.0.10 | Jouable, 30 IPS stables |
 | Hades II | PS4 Slim | 1.0.10 | Tourne, 20–25 IPS en jeu (10–15 dans les menus), saccades |
@@ -186,13 +187,14 @@ Vous avez testé un jeu ? Ouvrez une [issue](https://github.com/blue0x1/EmuFive/
 <a id="changelog"></a>
 ## Journal des modifications
 
-### 1.0.17 (2026-11-27)
+### 1.0.21 (2026-12-30)
 
-- Les thèmes Clair et Minuit fonctionnent désormais dans la nouvelle disposition de l'écran d'accueil et toutes ses pages, et le clavier à l'écran suit aussi le thème.
-- Le partage s'ouvre tout de suite (il prenait plus de dix secondes) et son texte est lisible dans tous les thèmes.
-- Avatars animés : des emoji animés, ou vos propres photos et GIF depuis une clé USB ou le dossier partagé du PC (Mes images ; les GIF bougent). Paramètres, Apparence peut arrêter le mouvement.
-- Le navigateur Internet a le nouveau look, dans votre thème et votre couleur d'accent.
-- Les avatars dessins et photos qui ne se chargent pas sont remplacés par de nouveaux.
+- **Corrigé : grandes formes et couleurs fausses** qui pouvaient apparaître avec la mémoire partagée avec le GPU, par exemple dans DREDGE.
+- **Plus rapide dans les scènes chargées.** Un deuxième cœur du processeur prépare maintenant les dessins : DREDGE passe d'environ 32 à 34 IPS dans ses vues les plus lentes. Rien ne change dans les scènes légères. C'est lié à **Thread d'envoi GPU** dans les réglages du jeu ; désactivez-le si un jeu pose problème.
+- **Génération d'images** (dans les réglages du jeu, désactivée par défaut) : dessine une image de plus entre deux images du jeu. C'est plus fluide, mais le jeu lui-même n'est pas plus rapide. Idéal pour les jeux entre 25 et 50 IPS.
+- **Réglage du ventilateur** (Paramètres > Système > Ventilateur) : il peut accélérer plus tôt, à 70, 65 ou 60 °C. La console reste plus fraîche, mais fait plus de bruit.
+- **Les fichiers des jeux sont toujours lus en entier.** Une lecture coupée est maintenant terminée.
+- **Nouvelle page À propos.**
 
 Pour mettre à jour depuis la 1.0.3 ou avant, lancez la mise à jour une fois à la main, car l'ancienne mise à jour du logiciel n'y arrive pas : activez SSH dans les Paramètres, connectez-vous avec `ssh ps5@<adresse de la PS4>` (mot de passe `ps5` si vous ne l'avez pas changé) et lancez
 
@@ -200,7 +202,7 @@ Pour mettre à jour depuis la 1.0.3 ou avant, lancez la mise à jour une fois à
 sudo systemd-run --unit=emufive-update --collect /opt/ps5-on-ps4/bin/ps5-update install
 ```
 
-Elle installe toutes les mises à jour manquantes (depuis la 1.0.0 ou la 1.0.1, cela inclut les paquets du navigateur de la 1.0.2, environ 110 Mo), puis redémarrez depuis l'écran d'accueil. À partir de la 1.0.4, la mise à jour du logiciel dans les Paramètres fonctionne. Les nouvelles installations utilisent le `ps5-ps4-rootfs.tar.xz` de la version 1.0.17.
+Elle installe toutes les mises à jour manquantes (depuis la 1.0.0 ou la 1.0.1, cela inclut les paquets du navigateur de la 1.0.2, environ 110 Mo), puis redémarrez depuis l'écran d'accueil. À partir de la 1.0.4, la mise à jour du logiciel dans les Paramètres fonctionne. Les nouvelles installations utilisent le `ps5-ps4-rootfs.tar.xz` de la version 1.0.21.
 
 ## Organisation du projet
 

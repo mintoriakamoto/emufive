@@ -1,5 +1,8 @@
 name: CI
 
+permissions:
+  contents: read
+
 on:
   push:
     branches: ["**"]
@@ -15,13 +18,33 @@ jobs:
 
       - name: shellcheck
         run: |
-          find scripts overlay tools -name "*.sh" -print0 \
-            | xargs -0 shellcheck --severity=warning --external-sources
+          # The programs in overlay/.../bin have no .sh ending: found by their first line.
+          { find scripts tools -name "*.sh"; grep -rlE '^#!(/usr/bin/env bash|/bin/(ba)?sh)' overlay; } \
+            | sort -u | xargs shellcheck --severity=warning --external-sources
 
-      - name: python syntax
+      - name: python syntax and names
         run: |
-          find overlay tools -name "*.py" -print0 \
-            | xargs -0 python3 -m py_compile
+          # Also the Python programs without a .py ending (ps5-home, ps5-update and the others).
+          pip install --quiet ruff
+          { find overlay tools tests -name "*.py"; grep -rl '^#!/usr/bin/env python3' overlay tools; } \
+            | sort -u | xargs ruff check --select E9,F
+
+      - name: compat.json matches the README
+        run: |
+          python3 tools/make-compat.py
+          git diff --exit-code -- overlay/opt/ps5-on-ps4/lib/ps5/compat.json \
+            || { echo "Run tools/make-compat.py and commit compat.json."; exit 1; }
+
+  tests:
+    name: Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: pytest
+        run: |
+          pip install --quiet pytest
+          python3 -m pytest -q tests
 
   patches:
     name: Patches apply

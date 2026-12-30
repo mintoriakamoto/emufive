@@ -131,6 +131,7 @@ EmuFive 和其他 Linux 系统一样，通过 [PS4 Multiboot](https://github.com
 - **USB 驱动器：** 驱动器根目录的 `PS5` 文件夹（最好是 exFAT；NTFS 也可以）。
 - **PS4 硬盘：** `/user/home/PS5`，用 GoldHEN FTP 复制进去（EmuFive 本身装在 USB 驱动器上时不可用）。
 - **电脑：** Windows 或 Linux 上的共享文件夹。在设置中打开 **Use games from PC**（使用电脑上的游戏），填写地址、共享和登录信息，然后 Connect（连接）。
+- **`.exfat` 镜像：** 保存为单个 `.exfat` 文件的游戏可以从 USB 驱动器和 PS4 硬盘运行，不能从电脑运行。
 
 <a id="games"></a>
 ## 游戏
@@ -143,14 +144,14 @@ EmuFive 和其他 Linux 系统一样，通过 [PS4 Multiboot](https://github.com
 | 游戏 | 主机 | EmuFive | 结果 |
 |---|---|---|---|
 | God of War Sons of Sparta | PS4 Pro | 1.0.0 | 可玩，约 40 FPS 及以上 |
-| Hollow Knight: Silksong | PS4 Pro | 1.0.1 | 可玩，60 FPS |
+| Hollow Knight: Silksong | PS4 Pro | 1.0.20 | 可玩，60 FPS |
 | Plants vs. Zombies: Replanted | PS4 Pro | 1.0.4 | 可玩，锁定 60 FPS |
 | Vampire Survivors | PS4 Slim | 1.0.4 | 可玩，稳定 60 FPS |
 | My Little Puppy | PS4 Slim | 1.0.6 | 可运行，3–15 FPS（空旷区域 20–25） |
-| DREDGE | PS4 Pro | 1.0.8 | 可玩 |
+| DREDGE | PS4 Pro | 1.0.21 | 可玩，33–59 FPS |
 | Animal Well | PS4 Pro | 1.0.9 | 可玩，42–44 FPS |
-| Teardown | PS4 Pro | 1.0.9 | 可运行，游戏中 9–12 FPS（轻量场景约 20），使用 GPU 共享内存 |
-| Invincible VS | PS4 Pro | 1.0.9 | 可启动，4–5 FPS；暂不可玩 |
+| Teardown | PS4 Pro | 1.0.18 | 可运行，使用 GPU 共享内存时游戏中约 18 FPS |
+| Invincible VS | PS4 Pro | 1.0.21 | 可运行，开启帧生成时战斗中 10–15 FPS，有卡顿；Conquest 在右侧时显示为黑色 |
 | Blue Prince | PS4 Pro | 1.0.10 | 可玩，约 25 FPS |
 | Wytchwood | PS4 Pro | 1.0.10 | 可玩，稳定 30 FPS |
 | Hades II | PS4 Slim | 1.0.10 | 可运行，游戏中 20–25 FPS（菜单 10–15），有卡顿 |
@@ -186,13 +187,14 @@ EmuFive 和其他 Linux 系统一样，通过 [PS4 Multiboot](https://github.com
 <a id="changelog"></a>
 ## 更新日志
 
-### 1.0.17 (2026-11-27)
+### 1.0.21 (2026-12-30)
 
-- 浅色和午夜主题现在可用于新的主屏幕布局及其所有页面，屏幕键盘也会跟随主题。
-- 分享页面会立即打开（之前要十秒以上），文字在所有主题下都清晰可读。
-- 动态头像：动态表情，或来自 U 盘或电脑共享文件夹的你自己的照片和 GIF（我的图片；GIF 会动）。可在设置的外观中关闭动画。
-- 互联网浏览器采用新外观，使用你的主题和强调色。
-- 加载失败的卡通和照片头像会自动换成新的。
+- **已修复：大块错误形状和错误颜色。** 开启 GPU 共享内存时可能出现，例如在 DREDGE 中。
+- **复杂场景更快。** 现在由第二个 CPU 核心预先准备绘制：DREDGE 在最慢的画面中从约 32 FPS 提升到 34 FPS，简单场景不变。它随游戏设置中的 **GPU submit thread** 一起开关；如果某个游戏出现问题，请将其关闭。
+- **帧生成**（Frame generation，在游戏设置中，默认关闭）：在游戏的每两帧之间多画一帧。画面更流畅，但游戏本身不会变快。最适合 25 到 50 FPS 的游戏。
+- **风扇设置**（Settings > System > Fan）：风扇可以更早加速，在 70、65 或 60 °C 时启动。温度更低，但噪音更大。
+- **游戏文件始终完整读取。** 中途被截断的读取现在会继续完成。
+- **全新的 About 页面。**
 
 从 1.0.3 或更早版本更新时，旧的软件更新无法完成，请手动启动一次：在设置中打开 SSH，用 `ssh ps5@<PS4 地址>` 连接（未修改时密码为 `ps5`），然后运行
 
@@ -200,7 +202,7 @@ EmuFive 和其他 Linux 系统一样，通过 [PS4 Multiboot](https://github.com
 sudo systemd-run --unit=emufive-update --collect /opt/ps5-on-ps4/bin/ps5-update install
 ```
 
-它会安装所有缺少的更新（从 1.0.0 或 1.0.1 更新时包括 1.0.2 的浏览器软件包，约 110 MB），完成后在主屏幕上重启。从 1.0.4 起，设置中的软件更新可以正常使用。新安装请使用 1.0.17 版本中的 `ps5-ps4-rootfs.tar.xz`。
+它会安装所有缺少的更新（从 1.0.0 或 1.0.1 更新时包括 1.0.2 的浏览器软件包，约 110 MB），完成后在主屏幕上重启。从 1.0.4 起，设置中的软件更新可以正常使用。新安装请使用 1.0.21 版本中的 `ps5-ps4-rootfs.tar.xz`。
 
 ## 项目结构
 

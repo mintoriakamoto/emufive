@@ -187,6 +187,28 @@ if error:
 
 ---
 
+## Corrections after review
+
+A later review of the fixes above found that three of them did not hold. `restore_saves()` was
+rewritten and is now covered by real tests (`tests/test_saves.py`).
+
+- **Bug 3 (format marker):** the "v2" check refused every backup made by 1.0.16 on a PS4 that has
+  profiles. Those backups hold all profiles (the marker text was only reworded later), so valid
+  backups could not be restored. The check is gone: what a backup holds is read from its folders.
+- **Bug 4 (path traversal):** the `".."` test could never be true (the paths come from `glob`
+  under the backup). The real risk is a symbolic link inside a backup on the drive, which
+  `copytree` followed. Links are now left out, and a part or profile folder that is a link is skipped.
+- **Bug 5 (partial restore):** the old saves were moved away before the copy from the drive, a
+  folder that did not exist before was left behind on failure, and a leftover `.restore-temp`
+  folder made every later restore fail. Restore now copies everything from the drive first and
+  swaps the folders only when all copies are complete; a failure at any point leaves the saves
+  as they were.
+
+The unit tests listed below were placeholders that asserted nothing; they are replaced by
+`tests/test_saves.py`, `tests/test_update.py` and `tests/test_data.py`, which CI runs.
+
+---
+
 ## Regression Testing
 
 To prevent these bugs from recurring:

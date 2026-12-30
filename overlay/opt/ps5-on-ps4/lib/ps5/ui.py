@@ -121,6 +121,7 @@ def init_display(size=None, windowed=False, overscan=0):
     pygame.display.flip()
     real_w, real_h = screen.get_size()
     area = screen
+    overscan = max(0, min(20, overscan))    # A damaged settings file: 100 left no picture at all.
     if overscan:
         mx, my = int(real_w * overscan / 200), int(real_h * overscan / 200)
         area = screen.subsurface(pygame.Rect(mx, my, real_w - 2 * mx, real_h - 2 * my))
@@ -314,6 +315,11 @@ def round_mask(w, h, radius, width=0):
     mask.fill((255, 255, 255, 0))
     draw_round(mask, (255, 255, 255, 255), (0, 0, w, h), radius, width, True)
     return mask
+
+
+def kept_mask(w, h, radius):
+    """A filled round_mask, made once and kept (only to cut pictures with, never to change)."""
+    return _keep(("round mask", w, h, radius), lambda: round_mask(w, h, radius))
 
 
 def circle_mask(size):
@@ -782,7 +788,7 @@ def draw_hints(c, hints, x=64, y=None, soft=None, dim=None):
 def rounded_image(surface, size_px, radius_px):
     """A copy of `surface` scaled to a square of size_px with rounded corners."""
     tile = pygame.transform.smoothscale(surface, (size_px, size_px)).convert_alpha()
-    tile.blit(round_mask(size_px, size_px, radius_px), (0, 0), special_flags=pygame.BLEND_RGBA_MULT)
+    tile.blit(kept_mask(size_px, size_px, radius_px), (0, 0), special_flags=pygame.BLEND_RGBA_MULT)
     return tile
 
 

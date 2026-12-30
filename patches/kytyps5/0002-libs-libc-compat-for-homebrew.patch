@@ -1081,7 +1081,7 @@ index 0000000000000000000000000000000000000000..1d6666e1d19436a67a029328687fa181
 +
 +} // namespace Libs::LibcCompat
 diff --git a/src/libs/libs.cpp b/src/libs/libs.cpp
-index 96b4147847ea07797cd566ce404811658090b858..b96147857b92966a4b8a2e1540fce29bba0a6775 100644
+index deb115a95b3a4c4e74bcfcdbea2e8837fa0b865a..98b889ad2554b23d27db10576f13cd30d4f04a03 100644
 --- a/src/libs/libs.cpp
 +++ b/src/libs/libs.cpp
 @@ -6,6 +6,10 @@
@@ -1095,9 +1095,9 @@ index 96b4147847ea07797cd566ce404811658090b858..b96147857b92966a4b8a2e1540fce29b
  namespace LibContentDelete {
  LIB_DEFINE(InitContentDelete_1);
  } // namespace LibContentDelete
-@@ -162,6 +166,8 @@ void InitAll(Loader::SymbolDatabase* s) {
- 	LibGen5::InitVideoOut_1(s);
+@@ -167,6 +171,8 @@ void InitAll(Loader::SymbolDatabase* s) {
  	LibGen5::VrrStatus::InitVideoOutVrrStatus_1(s);
+ 	LibVoice::InitVoice_1(s);
  	InitWebBrowserDialog_1(s);
 +	// Last: the runtime linker uses these only when nothing else has the symbol.
 +	LibcCompat::InitLibcCompat_1(s);
@@ -1105,7 +1105,7 @@ index 96b4147847ea07797cd566ce404811658090b858..b96147857b92966a4b8a2e1540fce29b
  
  namespace LibContentExport {
 diff --git a/src/loader/runtimeLinker.cpp b/src/loader/runtimeLinker.cpp
-index 990a01d741e8da084fdf245502d02cbfb70a868d..d9db23f76fc611e36a4f407e4e0ea9d4d0abf1e5 100644
+index ae81a601cf70d4ba408a1d84df828050d9bbb0b4..70b7c1e1b94c23e2cfc6e407439a9727c5108cf7 100644
 --- a/src/loader/runtimeLinker.cpp
 +++ b/src/loader/runtimeLinker.cpp
 @@ -1352,6 +1352,17 @@ void RuntimeLinker::Clear() {

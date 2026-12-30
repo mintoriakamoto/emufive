@@ -5,4 +5,6 @@ Description=Clear the game logs
 
 [Service]
 Type=oneshot
+# As the PS5 user, not root: the log is in its home, where it could put a link to any file.
+User=ps5
 ExecStart=/bin/sh -c ': > /home/ps5/kytyps5.log; rm -f /home/ps5/kytyps5.log.1'

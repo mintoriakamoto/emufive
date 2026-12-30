@@ -1,0 +1,69 @@
+From: EmuFive
+Subject: [PATCH] loader: PDEP and PEXT on the PS4's CPU
+
+Both are BMI2, which the PS4's Jaguar lacks, and they were the only BMI2
+instructions without a replacement: a game that used one stopped with an
+illegal instruction, or was refused at load when the function used the red
+zone. They are now replaced like SHLX, MULX and BZHI, by a loop over the mask's
+bits (BSF/BSR, BT, BTS, BTR; at most 64 rounds). Flags are kept when the code
+after reads them. The mask may come from memory.
+
+tools/jaguar-test: 644 register and memory forms, 77280 runs against the real
+instructions on a PC, all equal.
+
+diff --git a/src/loader/jaguarCompat.cpp b/src/loader/jaguarCompat.cpp
+index d9e01b17dda21733f07b3c093f04d4c70f82229b..4ac884df8a38c5a09d69f5ed6265b5f221fed156 100644
+--- a/src/loader/jaguarCompat.cpp
++++ b/src/loader/jaguarCompat.cpp
+@@ -1137,7 +1137,7 @@ public:
+ private:
+ 	Emitter&                     e;
+ 	bool                         save_flags;
+-	std::array<ZydisRegister, 3> saved {};
++	std::array<ZydisRegister, 4> saved {};
+ 	int                          count = 0;
+ };
+ 
+@@ -1209,6 +1209,42 @@ bool GenerateBmi2(Emitter& e, bool flags_live) {
+ 			w.Finish();
+ 			return e.ok;
+ 		}
++		case ZYDIS_MNEMONIC_PDEP:
++		case ZYDIS_MNEMONIC_PEXT: {
++			// dest = PDEP/PEXT(source, mask), one mask bit per round (at most 64). No flags.
++			// RAX source, RCX the mask bits left, RDX result, R8 the place of the mask bit.
++			GprWork      w(e, {ZYDIS_REGISTER_RAX, ZYDIS_REGISTER_RCX, ZYDIS_REGISTER_RDX,
++			                   ZYDIS_REGISTER_R8}, flags_live);
++			Xbyak::Label next;
++			Xbyak::Label done;
++			// The mask first: it may come from memory addressed through RAX.
++			w.Read(ZYDIS_REGISTER_RCX, 2, bits);
++			w.Read(ZYDIS_REGISTER_RAX, 1, bits);
++			e.g.xor_(edx, edx);
++			e.g.L(next);
++			if (e.in.mnemonic == ZYDIS_MNEMONIC_PDEP) {
++				// Lowest mask bit first: it takes the next low bit of the source.
++				Xbyak::Label clear;
++				e.g.bsf(r8, rcx);
++				e.g.jz(done);
++				e.g.shr(rax, 1);
++				e.g.jnc(clear);
++				e.g.bts(rdx, r8);
++				e.g.L(clear);
++			} else {
++				// Highest mask bit first: the source bit there is shifted into the result.
++				e.g.bsr(r8, rcx);
++				e.g.jz(done);
++				e.g.bt(rax, r8);
++				e.g.adc(rdx, rdx);
++			}
++			e.g.btr(rcx, r8);
++			e.g.jmp(next);
++			e.g.L(done);
++			w.Write(0, ZYDIS_REGISTER_RDX, bits);
++			w.Finish();
++			return e.ok;
++		}
+ 		case ZYDIS_MNEMONIC_BZHI: {
+ 			// Sets ZF and SF from the result, CF when the index is past the operand, OF = 0.
+ 			GprWork      w(e, {ZYDIS_REGISTER_RAX, ZYDIS_REGISTER_RCX, ZYDIS_REGISTER_RDX}, false);

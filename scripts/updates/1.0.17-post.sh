@@ -10,7 +10,8 @@ KYTY_DIR=/home/ps5/.kytyps5
 
 cleaned=0
 for base in "$DATA_DIR" "$KYTY_DIR"; do
-    for d in "$base".restore-temp "$base"/users/*/saves.restore-temp "$base"/users/*/trophies.restore-temp; do
+    for d in "$base".restore-temp "$base"/_SaveData.restore-temp "$base"/_Trophies.restore-temp \
+             "$base"/users/*/_SaveData.restore-temp "$base"/users/*/_Trophies.restore-temp; do
         [ -d "$d" ] || continue
         rm -rf "$d"
         echo "Removed stale restore temp: $d"

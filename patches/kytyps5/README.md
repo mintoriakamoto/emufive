@@ -1,6 +1,21 @@
 # patches/kytyps5
 
-KytyPS5 patches applied on top of commit `93cce66` by `scripts/build-kyty.sh`.
+KytyPS5 patches applied on top of commit `d3e3251` (2 December 2026) by `scripts/build-kyty.sh`.
+
+Moved there from `93cce66` (54 upstream commits). Four patches changed with the move:
+
+| Patch | What changed |
+|-------|--------------|
+| 0002 | Same change, new line positions |
+| 0004 | Kept beside upstream's new CLZERO and MONITORX/MWAITX replacements in the instruction patcher |
+| 0037 | Its CLZERO emulation is dropped: upstream emulates CLZERO itself now |
+| 0055 | The held-button-on-remap fix is dropped: it was upstream `373dc13b`, now in the base |
+
+Patch 0060 (PDEP and PEXT on the PS4's CPU) was added after the move; `tools/jaguar-test` checks it
+against the real instructions on a PC.
+
+The play recording the PS4 build is optimized with (`profile/`) was made on the old base. Code
+upstream changed since is built without it until a new recording is made (see `scripts/build-kyty.sh`).
 
 ## Numbering gaps
 

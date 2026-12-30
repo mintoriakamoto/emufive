@@ -28,6 +28,7 @@
 
 import argparse
 import hashlib
+import json
 import math
 import os
 import queue
@@ -56,8 +57,12 @@ def give_back_freed_memory():
 
 give_back_freed_memory()
 
+# SDL's own PS4 controller driver took 3.8 of the 5.4 seconds this program needs to start (over
+# Bluetooth). Linux's driver gives the same buttons, sticks and vibration at once.
+os.environ.setdefault("SDL_JOYSTICK_HIDAPI_PS4", "0")
+
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "lib"))
-from ps5 import about, cheats, compat, i18n, report, store, system, ui, update  # noqa: E402
+from ps5 import about, cheats, compat, i18n, report, store, system, ui, unreal, update  # noqa: E402
 
 # The Appearance settings decide the colors, so they are applied before the colors are imported
 # (the home screen starts again when they change).
@@ -65,7 +70,7 @@ SETTINGS = store.Settings()
 ui.apply_theme(SETTINGS["theme"], SETTINGS["accent"])
 i18n.set_language(SETTINGS["menu_language"])
 from ps5.ui import (ACCENT, ART_SOFT, ART_TEXT, BACK, BAD, DIALOG, DIM, DOWN, GOLD, GOOD,  # noqa: E402
-                    GUIDE, INK, KEY, KEY_ON, LEFT, OK, OPTIONS, PAGE_DOWN, PAGE_UP, PANEL, PANEL_LINE,
+                    GUIDE, INK, KEY, LEFT, OK, OPTIONS, PAGE_DOWN, PAGE_UP, PANEL, PANEL_LINE,
                     RIGHT, SOFT, SQUARE, TRIANGLE, UP, WHITE, px)
 
 pygame = ui.pygame
@@ -84,6 +89,10 @@ PS5_TILE_SIZES = {"small": (72, 112), "medium": (82, 128), "large": (92, 144)}  
 PS5_INFO_X, PS5_INFO_Y = 64, 330
 SHINE_DELAY, SHINE_SECONDS = 1.8, 0.9    # PS5: a soft light crosses the chosen tile once, slowly, 1.8 s after
                                           # it is chosen (as filmed on a PS5).
+# The cover changes that move the picture: the shade over it must stay still. In the others it is
+# part of the picture.
+MOVING_TRANSITIONS = ("slide", "zoom", "parallax", "doors", "push")
+PS5_ART_DELAY = 0.12      # PS5: the art changes this long after the last move.
 HALO_SPEED = 48.0                          # PS5: the chosen tile's outline turns this many degrees a second.
 TROPHY_COLORS = {"platinum": (178, 196, 222), "gold": (230, 184, 72), "silver": (196, 198, 204),
                  "bronze": (196, 128, 80)}
@@ -91,6 +100,8 @@ TROPHY_COLORS = {"platinum": (178, 196, 222), "gold": (230, 184, 72), "silver": 
 TILE_BACKGROUND_COLORS = {"library": (44, 48, 70), "browser": (36, 52, 96), "cheats": (78, 40, 92), "power": (40, 38, 48)}
 ROW_X, ROW_Y = 64, 112
 REOPEN = os.path.expanduser("~/.cache/ps5-on-ps4/reopen")    # Settings page to show after a restart.
+HOME_SHOWN = os.path.join(system.RUNTIME, "ps5-home-shown")     # For ps5-session: the first frame is up.
+ART_CACHE = os.path.expanduser("~/.cache/ps5-on-ps4/art")       # Finished backgrounds (see ArtLoader).
 PROFILE_CHOSEN = os.path.join(system.RUNTIME, "ps5-profile-chosen")   # "Who's playing?" was shown.
 UPDATE_TOLD = os.path.join(system.RUNTIME, "emufive-update-told")     # The update the home screen told about.
 UPDATE_CHECK_AFTER = 20.0      # Seconds after the home screen starts (the network is up by then).
@@ -368,28 +379,165 @@ def prepare(game):
     return game
 
 
+def blit_strips(target, source, flags=0):
+    """For a background thread: target.blit(source) in thin strips. A blit lets no other thread
+    run, and a whole screen at once held up the menu for up to 80 ms on a PS4."""
+    w, h = target.get_size()
+    step = max(1, h // 24)
+    for y in range(0, h, step):
+        target.blit(source, (0, y), (0, y, w, step), special_flags=flags)
+
+
 class ArtLoader:
+    """A background takes over a second to make on a PS4 (a big PNG, scaled, with its light), so the
+    finished ones are kept in ART_CACHE and read back in a fifth of that."""
     KEEP = 5      # Games whose backgrounds stay in memory.
+    CACHE_VERSION = 1       # Another number when the backgrounds are made differently.
+    CACHE_FILES = 300       # The oldest go beyond this (about 0.6 MB each).
 
     def __init__(self):
         self.queue = queue.Queue()
+        self.later = queue.Queue()     # Things to make ahead when nothing else waits.
         self.shade = None
         self.size = (px(BG_W), px(BG_H))
         self.loaded = []          # Games with backgrounds, oldest first.
+        self.near = ()            # The chosen game and its neighbours: their art comes first.
+        self.warm = None          # PS5 layout: makes a game's tile in the sizes it grows through.
         threading.Thread(target=self._work, daemon=True).start()
 
     def want(self, game, backgrounds):
         self.queue.put((game, backgrounds))
 
+    def show(self, games):
+        """The chosen game first, then its neighbours. Games only passed on the way are left out,
+        so the chosen one's art does not wait for theirs."""
+        self.near = tuple(games)
+        self.queue.put((None, False))     # Wakes the loader.
+
+    def _next(self):
+        """What to load next: the icons first (every tile shows one, and they are quick), then the
+        chosen game and its neighbours, then what is made ahead."""
+        try:
+            while True:
+                game, backgrounds = self.queue.get_nowait()
+                if game is not None:
+                    return game, backgrounds
+        except queue.Empty:
+            pass
+        near = self.near
+        for games in (near[:1], near):      # All of the chosen game before anything of the others.
+            for game in games:
+                if self.warm is not None and game.icon is not None and \
+                        getattr(game, "warmed", None) is not game.icon:
+                    game.warmed = game.icon
+                    self.warm(game)
+            for game in games:
+                if game.backgrounds is None and game.raw_backgrounds is None:
+                    return game, True
+        try:
+            self.later.get_nowait()()
+            return None, False
+        except queue.Empty:
+            return self.queue.get()
+
     def _work(self):
         while True:
-            game, backgrounds = self.queue.get()
+            game, backgrounds = None, False
+            try:
+                game, backgrounds = self._next()
+            except Exception:  # A tile that cannot be made ahead is made when it is drawn.
+                pass
+            if game is None:
+                continue
             try:
                 self._load(game, backgrounds)
             except Exception:  # A broken picture must not stop the menu.
                 game.icon_loaded = True
                 if backgrounds and game.backgrounds is None and game.raw_backgrounds is None:
                     game.raw_backgrounds = []
+
+    def make_ahead(self, games):
+        """Finished backgrounds for games that have none yet, when nothing else waits."""
+        for game in games:
+            self.later.put(lambda game=game: self._pictures(game, None))
+        self.show(self.near)
+
+    def _cache_file(self, path):
+        """The finished background's file for a picture: another one when the picture, the
+        screen's size or CACHE_VERSION changes."""
+        info = os.stat(path)
+        key = f"{self.CACHE_VERSION}|{path}|{info.st_size}|{info.st_mtime_ns}|{self.size}"
+        return os.path.join(ART_CACHE, hashlib.sha1(key.encode()).hexdigest() + ".jpg")
+
+    def _plain(self, picture):
+        """In the screen's own format: much faster to blend and to draw."""
+        screen = pygame.Surface(self.size)
+        if picture.get_flags() & pygame.SRCALPHA:
+            picture.set_alpha(None)          # Its colors as they are, as convert() does.
+        blit_strips(screen, picture)
+        return screen
+
+    def _finish_background(self, background, palette):
+        if self.shade is None:
+            self.shade = aurora_shade(*self.size)
+        blit_strips(background, self.shade)
+        blit_strips(background, aurora_light(self.size[0], self.size[1], palette[0]), pygame.BLEND_RGB_ADD)
+
+    def _background(self, path, palette, make_only=False):
+        """(A game picture's finished background, its game's palette), or None without the picture.
+        palette: the first picture's, whose light every background of the game gets."""
+        try:
+            cache = self._cache_file(path)
+        except OSError:
+            return None
+        colors = cache[:-4] + ".json"
+        try:
+            with open(colors) as f:
+                kept = tuple(tuple(int(v) for v in color) for color in json.load(f))
+            if len(kept) != 2 or any(len(color) != 3 for color in kept):
+                raise ValueError(colors)
+            if palette is None or palette == kept:
+                if make_only:
+                    return None, kept
+                picture = pygame.image.load(cache)
+                if picture.get_size() == self.size:
+                    return self._plain(picture), kept
+        except (pygame.error, OSError, ValueError, TypeError):
+            pass
+        try:
+            picture = pygame.image.load(path)
+        except (pygame.error, OSError):
+            return None
+        background = self._plain(pygame.transform.smoothscale(picture, self.size))
+        palette = palette or surface_palette(background)
+        self._finish_background(background, palette)
+        try:        # Without room on the drive it is simply made again next time.
+            os.makedirs(ART_CACHE, exist_ok=True)
+            part = cache[:-4] + ".part.jpg"
+            pygame.image.save(background, part)
+            os.replace(part, cache)
+            with open(colors + ".part", "w") as f:
+                json.dump(palette, f)
+            os.replace(colors + ".part", colors)      # Last: only a whole one counts.
+            files = [os.path.join(ART_CACHE, n) for n in os.listdir(ART_CACHE)]
+            for old in sorted(files, key=os.path.getmtime)[:max(0, len(files) - 2 * self.CACHE_FILES)]:
+                os.remove(old)
+        except (pygame.error, OSError):
+            pass
+        return background, palette
+
+    def _pictures(self, game, first):
+        """The game's second background. first: the list its first one is in, shown already; None:
+        only makes sure both are in ART_CACHE."""
+        if first is not None and game.backgrounds is not first and game.raw_backgrounds is not first:
+            return              # Dropped meanwhile: another game was chosen.
+        palette = game.palette if first is not None else None
+        for name in ("pic1.png",) if first is not None else ("pic0.png", "pic1.png"):
+            made = self._background(os.path.join(game.sys_dir, name), palette, make_only=first is None)
+            if made is not None:
+                palette = palette or made[1]
+                if first is not None:
+                    first.append(made[0])
 
     def _load(self, game, backgrounds):
         sys_dir = game.sys_dir
@@ -406,7 +554,8 @@ class ArtLoader:
                 tiny = pygame.transform.smoothscale(icon, (1, 1))
                 game.color = tuple(tiny.get_at((0, 0))[:3])
                 side = min(icon.get_width(), max(256, px(TILE_SEL) * 2))
-                game.raw_icon = pygame.transform.smoothscale(icon, (side, side))
+                # Converted here, not on the main thread: that would hold up a frame.
+                game.raw_icon = pygame.transform.smoothscale(icon, (side, side)).convert_alpha()
             game.icon_loaded = True
         if not backgrounds or game.backgrounds is not None or game.raw_backgrounds is not None:
             return
@@ -417,11 +566,15 @@ class ArtLoader:
             except (OSError, ValueError):
                 pass
         for name in ("pic0.png", "pic1.png"):
-            try:
-                picture = pygame.image.load(os.path.join(sys_dir, name))
-            except (pygame.error, FileNotFoundError, OSError):
-                continue
-            result.append(pygame.transform.smoothscale(picture, self.size))
+            made = self._background(os.path.join(sys_dir, name), None)
+            if made is not None:
+                # Shown at once; the second one is only needed some seconds later.
+                result.append(made[0])
+                game.palette = made[1]
+                game.raw_backgrounds = result
+                if name == "pic0.png":
+                    self.later.put(lambda: self._pictures(game, result))
+                return
         if not result:
             if game.raw_icon is not None:
                 small = pygame.transform.smoothscale(game.raw_icon, (16, 9))
@@ -434,26 +587,21 @@ class ArtLoader:
             veil.fill((0, 0, 0, 110))
             result[0].blit(veil, (0, 0))
         game.palette = surface_palette(result[0])
-        if self.shade is None:
-            self.shade = aurora_shade(*self.size)
-        light = aurora_light(self.size[0], self.size[1], game.palette[0])
-        for background in result:
-            background.blit(self.shade, (0, 0))
-            background.blit(light, (0, 0), special_flags=pygame.BLEND_RGB_ADD)
+        self._finish_background(result[0], game.palette)
         game.raw_backgrounds = result
 
     def finish(self, game, keep):
-        """Main thread: converts what was loaded; drops backgrounds of games far away."""
+        """Main thread: takes what was loaded; drops backgrounds of games far away."""
         if game.raw_icon is not None and game.icon is None:
-            game.icon = game.raw_icon.convert_alpha()
+            game.icon = game.raw_icon
         if game.raw_backgrounds is not None and game.backgrounds is None:
-            game.backgrounds = [b.convert() for b in game.raw_backgrounds]
+            game.backgrounds = game.raw_backgrounds
             game.raw_backgrounds = None
             if game in self.loaded:
                 self.loaded.remove(game)
             self.loaded.append(game)
             while len(self.loaded) > self.KEEP:
-                old = next((g for g in self.loaded if g not in keep), None)
+                old = next((g for g in self.loaded if g not in keep and g not in self.near), None)
                 if old is None:
                     break
                 self.loaded.remove(old)
@@ -1931,7 +2079,8 @@ class SettingsScreen(RowList):
                         "Teardown runs faster with both off, so they start off for it."),
             self.setting_toggle("Cheat manager", "cheats", after=lambda: h.refresh_games(force=True)),
             Row("info", "Adds a Cheats tile to the home screen, to turn on cheats for your games. "
-                        "Cheats can break saves and online play, so back up your saves first."),
+                        "Cheats can break saves and online play, so back up your saves first. Games run "
+                        "locked in while this is on, so a cheat reaches only its own game."),
             Row("info", "Press OPTIONS on a game for favorites, hiding it and its own settings."),
             Row("info", "Favorites come first and have a star."),
             Row("header", "For all games"),
@@ -2182,8 +2331,11 @@ class SettingsScreen(RowList):
         if "cpu" in sensors:
             rows.append(Row("info", "CPU temperature", f"{sensors['cpu']:.0f} °C"))
         if "fan" in sensors:
-            rows.append(Row("info", "Fan", f"{sensors['fan']} rpm"))
+            rows.append(Row("info", "Fan speed", f"{sensors['fan']} rpm"))
         rows.append(Row("info", "CPU load", f"{sensors['load']}%" if "load" in sensors else "measuring…"))
+        if "console" in sensors:
+            rows.append(self.setting_choice("Fan", "fan_target", store.FAN_TARGETS, after=h.apply_fan))
+            rows.append(Row("info", "A lower temperature makes the fan start earlier: cooler, but louder."))
         rows.append(Row("header", "Settings"))
         rows.append(Row("action", "Back up settings to USB", ok=lambda: h.push(Busy(
             h, "Backing up settings to the USB drive…", system.backup_settings))))
@@ -2414,7 +2566,6 @@ class SettingsScreen(RowList):
 
     def draw_page(self, c):
         h = self.home
-        size = c.s.get_size()
         vivid = ui.ACCENT
         draw_luxe_cover(c, 170)
         a = ease_out(self.appear)
@@ -2965,67 +3116,25 @@ class AboutPage(Modal):
 
     def __init__(self, home):
         super().__init__(home)
-        version = system.read_first("/etc/ps5-on-ps4-release") or "unknown"
-        kyty = system.read_first("/opt/kytyps5/VERSION").replace("KytyPS5 ", "").split(",")[0] or "unknown"
+        version = system.read_first("/etc/ps5-on-ps4-version") or "unknown"
+        kyty = system.read_first("/opt/kytyps5/VERSION").replace("KytyPS5 ", "").split(",")[0].split("+")[0] or "unknown"
         self.art = about.AboutArt((version, kyty))
+        self.dt = 0.0
 
     def act(self, action):
         if action in (BACK, OK, GUIDE):
             self.home.sounds.play("back")
             self.close()
 
-    def author_picture(self, size):
-        """The author's GitHub picture (about.AboutArt loads it once), round; None while it loads."""
-        art = self.art
-        art._load_avatar(self.home.network.online())
-        if art.avatar is None:
-            return None
-        key = (id(art.avatar), size)
-        if getattr(self, "picture_key", None) != key:
-            picture = pygame.transform.smoothscale(art.avatar.convert_alpha(), (size, size))
-            picture.blit(ui.circle_mask(size), (0, 0), special_flags=pygame.BLEND_RGBA_MULT)
-            self.picture, self.picture_key = picture, key
-        return self.picture
+    def update(self, dt):
+        super().update(dt)
+        self.dt = dt
 
     def draw(self, c):
-        accent = ui.ACCENT
-        draw_luxe_cover(c, 250)
-        rise = (1 - ease_out(self.appear)) * 12
-        cx = ui.W / 2
-        c.text(i18n.upper("About"), 13, cx, 40 - rise, accent, True, "midtop")
-        c.text("EmuFive", 46, cx, 60 - rise, WHITE, True, "midtop")
-        c.text("PS5 games on a PS4", 16, cx, 120 - rise, SOFT, False, "midtop")
-        c.rect(accent, cx - 22, 152 - rise, 44, 3, 1)
-        # The author.
-        x0, y0, w = cx - 400, 186 - rise, 800
-        c.rect(LUXE_CARD, x0, y0, w, 150, 18)
-        c.rect(luxe_line(), x0, y0, w, 150, 18, 1)
-        ax, ay = x0 + 96, y0 + 75
-        c.circle(LUXE_INK, ax, ay, 56)
-        c.circle(accent, ax, ay, 53, 2)
-        picture = self.author_picture(px(96))
-        if picture is not None:
-            c.s.blit(picture, picture.get_rect(center=(px(ax), px(ay))))
-        else:
-            c.circle(ui.mix(LUXE_INK, accent, 0.3), ax, ay, 48)
-            c.text("B", 40, ax, ay, WHITE, True, "center")
-        tx = x0 + 180
-        c.text(i18n.upper("Created by"), 12, tx, y0 + 30, accent, True)
-        c.text("Chokri Hammedi", 28, tx, y0 + 48, WHITE, True)
-        c.text("blue0x1   ·   github.com/blue0x1", 16, tx, y0 + 92, SOFT)
-        # The credits.
-        cy = y0 + 172
-        c.text(i18n.upper("Thanks to"), 12, x0 + 4, cy, accent, True)
-        for i, (name, what) in enumerate(about.CREDITS):
-            col, row = i % 4, i // 4         # 4 columns: 3 rows above the version line.
-            x = x0 + 4 + col * (w / 4)
-            y = cy + 30 + row * 58
-            c.circle(accent, x + 4, y + 11, 3)
-            c.text(c.t.fit(name, 17, w / 4 - 26, True), 17, x + 18, y, WHITE, True)
-            c.text(c.t.fit(what, 14, w / 4 - 26), 14, x + 18, y + 24, SOFT)
-        version, kyty = self.art.versions
-        c.line(luxe_line(), x0, 610 - rise, x0 + w, 610 - rise, 1)
-        c.text(f"Version {version}   ·   KytyPS5 {kyty}", 13, cx, 624 - rise, DIM, False, "midtop")
+        h = self.home
+        # Messages and pages over this one draw anywhere: then the whole page is drawn again.
+        over = h.modals[-1] is not self or h.overscan or h.fade_out is not None or h.t < h.toast_until + 0.5
+        self.art.draw(c, self.dt, h.network.online(), whole=bool(over))
 
     def hints(self):
         return [("circle", "Back")]
@@ -3139,12 +3248,32 @@ class GameMenu(RowList):
             if usb:
                 rows.append(Row("action", "Import compiled shaders from USB", system.size_text(usb),
                                 ok=lambda: self.import_shaders(g)))
+            kept = h.poll.get("kept shaders " + g.title_id, lambda: system.saved_shaders_size(g.title_id), 4.0, 0)
+            if kept:
+                rows.append(Row("action", "Delete compiled shaders", system.size_text(kept),
+                                ok=lambda: self.delete_shaders(g)))
         rows += [Row("toggle", "Favorite", entry.get("favorite", False), ok=lambda: self.flip("favorite")),
                 Row("toggle", "Hide from the home screen", entry.get("hidden", False),
                     ok=lambda: self.flip("hidden")),
                 Row("header", "Game settings")]
+        # An Unreal game's settings are read from its eboot.bin once, which takes some seconds.
+        settings = h.poll.get("unreal " + g.key, lambda: unreal.table(g), 3600.0)
+        if settings is None:
+            rows.append(Row("info", "Picture sharpness", "…"))
+        elif settings:
+            rows.append(self.sharpness_row())
+            rows.append(Row("info", "Sharper is slower. A new choice works at once; the game's own needs a restart."))
+        else:
+            rows.append(self.output_row())
+            rows.append(Row("info", "Sharper is slower. Some games always draw at one size. "
+                                    "Used the next time the game starts."))
         for key, label, _ in store.GAME_OPTIONS:
+            if key == "output_1080p" and not settings:
+                continue        # Picture sharpness has it.
             rows.append(Row("toggle", label, entry.get(key, False), ok=lambda k=key: self.flip(k)))
+            if key == "frame_generation":
+                rows.append(Row("info", "Draws an extra picture between every two of the game: smoother, "
+                                        "not faster. Best for games with 25 to 50 FPS."))
         for key, label, _ in store.SPEED_OPTIONS:
             rows.append(Row("toggle", label, h.games_store.speed(g.key, g.title_id, h.settings, key),
                             ok=lambda k=key: self.flip_speed(k)))
@@ -3156,7 +3285,7 @@ class GameMenu(RowList):
 
         def delete():
             def work():
-                system.delete_local_game(g.path)
+                system.delete_local_game(g.file)
                 return True, f"{g.title} was deleted from the EmuFive disk."
 
             def after(ok, message):
@@ -3179,6 +3308,37 @@ class GameMenu(RowList):
                       [("Works", lambda: show("works")), ("Slow", lambda: show("slow")),
                        ("Doesn't work", lambda: show("broken"))], title="Report a test"))
 
+    def sharpness_row(self):
+        """For an Unreal game: the size of its 3D picture (unreal.py)."""
+        store_, g = self.home.games_store, self.game
+        return self.picture_row(unreal.choices(g.title_id, g.version), store_.sharpness(g.key, g.title_id),
+                                lambda value: store_.update(g.key, sharpness=value))
+
+    def output_row(self):
+        """For any other game: the TV the game is told it has, 1080p or 4K."""
+        store_, g = self.home.games_store, self.game
+        return self.picture_row(store.OUTPUTS, store_.output(g.key, self.home.settings, g.full_hd),
+                                lambda value: store_.set_output(g.key, value))
+
+    def picture_row(self, choices, current, save):
+        h = self.home
+        values = [value for value, _ in choices]
+
+        def choose(value):
+            if value is not None and value != current:
+                save(value)
+                h.games_changed = True
+
+        def step(n):
+            index = values.index(current) + n if current in values else 0
+            if 0 <= index < len(values):
+                h.sounds.play("move")
+                choose(values[index])
+
+        return Row("choice", "Picture sharpness", dict(choices).get(current, str(current)),
+                   ok=lambda: h.push(Picker(h, "Picture sharpness", [(t, v) for v, t in choices], current, choose)),
+                   left=lambda: step(-1), right=lambda: step(1))
+
     def flip_speed(self, key):
         """Stores the game's own choice, the opposite of what it uses now."""
         h, g = self.home, self.game
@@ -3189,6 +3349,18 @@ class GameMenu(RowList):
         h = self.home
         h.push(Busy(h, "Copying shaders to the USB drive…", lambda: system.export_shaders(g.title_id, g.title)))
         h.poll.forget("shaders " + g.title_id)
+
+    def delete_shaders(self, g):
+        h = self.home
+
+        def go():
+            h.push(Busy(h, "Deleting compiled shaders…", lambda: system.delete_shaders(g.title_id)))
+            h.poll.forget("shaders " + g.title_id)
+            h.poll.forget("kept shaders " + g.title_id)
+
+        h.push(Dialog(h, f"Delete the compiled shaders of {g.title}? This frees space. The game makes them "
+                         "again, so it loads slower and stutters more the next time.",
+                      [("Delete", go), ("Cancel", None)]))
 
     def import_shaders(self, g):
         h = self.home
@@ -3296,7 +3468,7 @@ class CopyView(Modal):
 
         def run():
             try:
-                system.copy_game(game.path, progress, lambda: self.cancelled)
+                system.copy_game(game.file, progress, lambda: self.cancelled)
                 self.result = (True, f"{game.title} is on the EmuFive disk now. It runs without the USB drive.")
             except system.CopyCancelled:
                 self.result = (False, "The copy was cancelled.")
@@ -3611,13 +3783,81 @@ class CheatGame(RowList):
                 self.save(live=False)
                 self.load_file()
 
-        items = [(f"{f['format']}  ·  {f['file'].rsplit('_', 1)[-1].split('.')[0]}", f["file"]) for f in self.files]
-        h.push(Picker(h, "Cheat file", items, self.file, picked))
+        h.push(Picker(h, "Cheat file", [(self.file_label(f), f["file"]) for f in self.files], self.file, picked))
+
+    @staticmethod
+    def file_label(f):
+        if f["format"] == "USB":
+            return f"USB  ·  {f['source']}"
+        return f"{f['format']}  ·  {f['file'].rsplit('_', 1)[-1].split('.')[0]}"
+
+    def add_from_usb(self):
+        """Looks for cheat files for this game in PS5-cheats on the USB drive; one is chosen, and
+        added after a warning."""
+        h, g = self.home, self.game
+        if not system.mounted(system.USB_MOUNT):
+            h.push(Dialog(h, "No USB drive is connected."))
+            return
+        found = {}
+
+        def work():
+            found["good"], found["bad"] = cheats.usb_files(g.title_id, g.version)
+            return True, ""
+
+        def after(ok, message):
+            good, bad = found.get("good", []), found.get("bad", [])
+            if not ok:
+                h.push(Dialog(h, message))
+            elif good:
+                h.push(Picker(h, "Cheat files on the USB drive", [(name, i) for i, (name, _) in enumerate(good)],
+                              None, lambda i: self.ask_add(*good[i])))
+            elif bad:
+                h.push(Dialog(h, bad[0][1], title=bad[0][0]))
+            else:
+                h.push(Dialog(h, "No cheat file for this game was found. Make a folder PS5-cheats on the USB drive "
+                                 "and put .json, .shn or .mc4 files in it."))
+
+        h.push(Busy(h, "Reading the USB drive…", work, after=after))
+
+    def ask_add(self, name, plan):
+        h = self.home
+
+        def add():
+            if self.on:
+                self.on = set()
+                self.save()           # The old file's cheats off in a running game.
+            file = cheats.add_own(name, plan)
+            cheats.set_choice(self.game.title_id, self.game.version, file, [])
+            self.load_list()
+
+        h.push(Dialog(h, "A cheat is program code. Only add files from people you trust. The game runs locked in: the "
+                         "cheat can't run commands, use the internet or read your files, but a bad one can crash "
+                         "the game or spoil this game's saves.",
+                      [("Cancel", None), ("Add", add)], title=name))
+
+    def ask_delete(self):
+        h, file = self.home, self.file
+
+        def delete():
+            self.on = set()
+            self.save()
+            cheats.delete_own(file)
+            self.load_list()
+
+        h.push(Dialog(h, "Delete this cheat file? The file on the USB drive stays.",
+                      [("Delete", delete), ("Cancel", None)]))
 
     def rows(self):
+        rows = self.file_rows()
+        if cheats.is_own(self.file):
+            rows.append(Row("action", "Delete this cheat file", ok=self.ask_delete))
+        rows.append(Row("action", "Add a cheat file from USB", ok=self.add_from_usb))
+        return rows
+
+    def file_rows(self):
         h, g = self.home, self.game
         rows = []
-        if not self.index["games"]:
+        if not self.index["games"] and not self.files:
             rows.append(Row("action", "Update the cheat list", ok=lambda: update_cheat_list(h, self.load_list)))
             rows.append(Row("info", "The cheat list is not downloaded yet. It needs the internet."))
             return rows
@@ -3629,10 +3869,11 @@ class CheatGame(RowList):
                                         "with the version they were made for."))
             rows.append(Row("action", "Update the cheat list", ok=lambda: update_cheat_list(h, self.load_list)))
             return rows
+        current = next((f for f in self.files if f["file"] == self.file), self.files[0])
         if len(self.files) > 1:
-            current = next(f for f in self.files if f["file"] == self.file)
-            rows.append(Row("choice", "Cheat file", f"{current['format']}  ·  "
-                            f"{current['file'].rsplit('_', 1)[-1].split('.')[0]}", ok=self.pick_file))
+            rows.append(Row("choice", "Cheat file", self.file_label(current), ok=self.pick_file))
+        elif current["format"] == "USB":
+            rows.append(Row("info", "Cheat file", self.file_label(current)))
         if self.loading:
             rows.append(Row("info", "Downloading the cheats…"))
             return rows
@@ -4472,7 +4713,8 @@ class TrophyList(Modal):
         x0 = 90
         c.circle(LUXE_INK, x0 + 50, 96 - rise, 58)
         c.circle(accent, x0 + 50, 96 - rise, 54, 2)
-        c.blit(ui.circle_image(self.game.icon, px(96)), x0 + 50, 96 - rise, "center")
+        if self.game.icon is not None:      # A game without icon0.png, or one not loaded yet.
+            c.blit(ui.circle_image(self.game.icon, px(96)), x0 + 50, 96 - rise, "center")
         tx = x0 + 130
         c.text(i18n.translate("Trophies").upper(), 13, tx, 46 - rise, accent, True)
         c.text(c.t.fit(self.title, 32, ui.W - tx - 420, True), 32, tx, 64 - rise, WHITE, True)
@@ -4634,7 +4876,7 @@ class ControllerTest(Modal):
                 c.rect(lit, x - 60, cy - 236, max(20, 120 * level), 34, 10)
             c.text(f"{label}2  {int(level * 100)}%", 13, x, cy - 219, WHITE, True, "center")
         touchpad = getattr(B, "CONTROLLER_BUTTON_TOUCHPAD", 20)     # pygame 2.6 has no name for it.
-        c.rect(lit if button(touchpad) else idle, cx - 90, cy - 130, 180, 90, 12)
+        c.rect(lit if button(touchpad) or system.touchpad_pressed() else idle, cx - 90, cy - 130, 180, 90, 12)
         c.text("Touchpad", 13, cx, cy - 85, SOFT, False, "center")
         dot(cx - 140, cy - 110, 14, button(B.CONTROLLER_BUTTON_BACK), "")
         c.text("SHARE", 11, cx - 140, cy - 88, SOFT, True, "midtop")
@@ -5727,6 +5969,10 @@ class Home:
         self.bg_previous = None
         self.bg_mix = 1.0
         self.bg_switch_at = 0.0
+        self.bg_due = None        # PS5 layout: when the chosen tile's art may come.
+        self.bg_made = None       # The art whose layer was just made for its fade.
+        if self.ps5_layout and self.settings["animations"] != "off":
+            self.art.warm = self.warm_tiles
         self.bg_index = 0
         self.static_bg = None     # The background when it is not the game's art (cached).
         self.static_palette = None
@@ -5744,7 +5990,13 @@ class Home:
             self.modals.append((ControlCenter if self.ps5_layout else QuickMenu)(self, True, self.quick_game.title))
             return
         self.refresh_games(force=True)
+        if self.ps5_layout:
+            for kind in TILE_BACKGROUND_COLORS:       # Up to a second each on a PS4.
+                self.art.later.put(lambda kind=kind: self.tile_background(kind))
+        if not self.running_path:           # Not while a paused game needs the memory.
+            self.art.make_ahead(self.games)
         self.apply_lightbar()
+        self.apply_fan()
         self.apply_mic()
         if args.message:
             self.push(Dialog(self, args.message))
@@ -5757,6 +6009,7 @@ class Home:
             with open(REOPEN) as f:
                 category = int(f.read().strip())
             os.remove(REOPEN)
+            category = max(0, min(len(SettingsScreen.CATEGORIES) - 1, category))
             self.push(SettingsScreen(self, category, focus="rows"))
         except (OSError, ValueError):
             pass
@@ -5850,6 +6103,9 @@ class Home:
 
     def apply_lightbar(self):
         threading.Thread(target=system.set_lightbar, args=(store.lightbar_rgb(self.settings),), daemon=True).start()
+
+    def apply_fan(self):
+        threading.Thread(target=system.set_fan_target, args=(self.settings["fan_target"],), daemon=True).start()
 
     def apply_mic(self):
         threading.Thread(target=system.set_controller_mic, args=(self.settings["controller_mic"],),
@@ -6051,10 +6307,13 @@ class Home:
         self.info_alpha = 1.0 if self.settings["animations"] == "off" else 0.0
         self.bg_index = 0
         self.bg_switch_at = self.t + 12.0
-        for i in (index, index - 1, index + 1):
-            if 0 <= i < len(self.games):
-                self.art.want(self.games[i], True)
-        self.set_background(self.current_background(), animate=True)
+        self.art.show([self.games[i] for i in (index, index + 1, index - 1) if 0 <= i < len(self.games)])
+        if self.ps5_layout:
+            # The art follows when the row rests (see update): while it moves, the kept background
+            # is one copy a frame, where a cross-fade is two full screens.
+            self.bg_due = self.t + (0.0 if self.settings["animations"] == "off" else PS5_ART_DELAY)
+        else:
+            self.set_background(self.current_background(), animate=True)
 
     def current_background(self):
         game = self.quick_game if self.quick else self.current_game()
@@ -6274,23 +6533,35 @@ class Home:
             game = self.quick_game if self.quick else self.current_game()
             if game is not None and game.backgrounds and self.bg_current is None:
                 self.set_background(self.current_background(), animate=True)
-            if game is not None and game.backgrounds and len(game.backgrounds) > 1 and self.t >= self.bg_switch_at:
+            if self.bg_due is not None:
+                # The art before it stays until this one is loaded and a running fade is over.
+                if self.t >= self.bg_due and self.bg_mix >= 1.0 and (game is None or game.backgrounds is not None):
+                    background = self.current_background()
+                    if self.bg_made is not background and motion != "off":
+                        # Its layer is made in a frame of its own; the fade starts in the next.
+                        self.bg_made = background
+                        self.background_layer(self.c, self.settings, True, background,
+                                              self.settings["cover_transition"] not in MOVING_TRANSITIONS)
+                    else:
+                        self.bg_due = self.bg_made = None
+                        self.set_background(background, animate=True)
+            elif game is not None and game.backgrounds and len(game.backgrounds) > 1 and self.t >= self.bg_switch_at:
                 self.bg_index += 1
                 self.set_background(self.current_background(), animate=True)
                 self.bg_switch_at = self.t + 12.0
-        self.bg_mix = min(1.0, self.bg_mix + dt / (0.7 if motion == "full" else 0.3))
+        self.bg_mix = min(1.0, self.bg_mix + dt / (0.3 if motion != "full" else 0.3 if self.ps5_layout else 0.7))
 
         step = self.tile_small + TILE_GAP
         before = self.tiles_before(step)
         target = max(0, self.selected - before) * step
-        rate = 1000 if motion == "off" else 12
+        rate = 1000 if motion == "off" else 18 if self.ps5_layout else 12
         self.row_offset = ease(self.row_offset, target, rate, dt)
         for i in range(len(self.tile_sizes)):
             want = self.tile_small
             if i == self.selected:
                 want = self.tile_big if self.focus in ("tiles", "play", "more", "media") else self.tile_small + 18
-            self.tile_sizes[i] = ease(self.tile_sizes[i], want, 1000 if motion == "off" else 14, dt)
-        self.info_alpha = min(1.0, self.info_alpha + dt / (0.35 if motion == "full" else 0.15))
+            self.tile_sizes[i] = ease(self.tile_sizes[i], want, 1000 if motion == "off" else 20 if self.ps5_layout else 14, dt)
+        self.info_alpha = min(1.0, self.info_alpha + dt / (0.15 if motion != "full" else 0.2 if self.ps5_layout else 0.35))
 
         if self.settings["orbs"] and motion != "off":
             speed = ORB_SPEEDS.get(self.settings["orb_speed"], 1.0)
@@ -6352,7 +6623,7 @@ class Home:
         for modal in self.modals[max(0, cover):]:
             modal.draw(c)
         if self.settings["hints"]:
-            if self.modals and isinstance(self.modals[-1], (ShareView, MediaViewer)):
+            if self.modals and isinstance(self.modals[-1], (ShareView, MediaViewer, AboutPage)):
                 # Over a dark picture in every theme: light hints.
                 ui.draw_hints(c, self.modals[-1].hints(), soft=ART_SOFT, dim=ART_SOFT)
             elif self.modals:
@@ -6414,32 +6685,39 @@ class Home:
         self.static_palette = (vivid, ui.mix(vivid, (0, 0, 0), 0.7))
         self.static_bg = aurora_background(surface, vivid).convert()
 
-    def draw_background(self, c, orbs=True):
+    def draw_background(self, c, orbs=True, shade=False):
+        """`shade`: with the PS5 layout's shade over it."""
         s = self.settings
+        self.glass_layers = None      # The still layers this frame is made of (see draw_card_glass).
         use_art = s["background"] == "art" or self.quick or self.saver_on
-        # A still background with its veil is kept: a whole new frame (once a second with the
-        # seconds on the clock) then copies it instead of dimming the full screen again.
-        key = None
-        if self.bg_mix >= 1.0:
-            key = (c.s.get_size(), use_art, id(self.bg_current), id(self.static_bg), s["dim"], s["accent"], s["theme"], ACCENT)
-            cached = getattr(self, "bg_layer", None)
-            if cached is not None and cached[0] == key:
-                c.s.blit(cached[1], (0, 0))
-                if orbs:
-                    self.draw_orbs(c)
-                return
-        if self.bg_mix < 1.0 and self.bg_previous is not None:
+        # A still background with its veil is kept: a whole new frame (each one while the tiles
+        # move) then copies it instead of dimming the full screen again.
+        if self.bg_mix >= 1.0 or not use_art:
+            layer = self.background_layer(c, s, use_art, self.bg_current if use_art else None, shade)
+            c.s.blit(layer[1], (0, 0))
+            self.glass_layers = [(layer, 255)]
+            if orbs:
+                self.draw_orbs(c)
+            return
+        if self.bg_previous is not None:
             # Cross-fade between two finished frames (art, veil and dim): one copy and one blend
             # per frame instead of painting and dimming both backgrounds again.
-            old = self.background_layer(c, s, use_art, self.bg_previous)
-            new = self.background_layer(c, s, use_art, self.bg_current)
-            self.paint_transition(c, old, new, self.bg_mix, s["cover_transition"])
+            # The shade is part of them in a fade; in the other styles it stays still over them.
+            style = s["cover_transition"]
+            fade = style not in MOVING_TRANSITIONS
+            old = self.background_layer(c, s, use_art, self.bg_previous, shade and fade)
+            new = self.background_layer(c, s, use_art, self.bg_current, shade and fade)
+            self.paint_transition(c, old[1], new[1], self.bg_mix, style)
+            if fade:
+                self.glass_layers = [(old, 255), (new, int(255 * self.bg_mix))]
+            elif shade:
+                self.draw_ps5_shade(c)
             if orbs:
                 self.draw_orbs(c)
             return
         self.paint_background(c, s, use_art)
-        if key is not None:
-            self.bg_layer = (key, c.s.copy())
+        if shade:
+            self.draw_ps5_shade(c)
         if orbs:
             self.draw_orbs(c)
 
@@ -6536,26 +6814,34 @@ class Home:
             c.s.blit(new, (0, 0))
             new.set_alpha(None)
 
-    def background_layer(self, c, s, use_art, surface):
-        """One still background as a full frame, made once and kept for cross-fades."""
-        key = (c.s.get_size(), use_art, id(surface), id(self.static_bg), s["dim"], s["accent"], s["theme"], ACCENT)
+    def background_layer(self, c, s, use_art, surface, shade=False):
+        """One still background as a full frame, made once and kept: (what it is made of, the frame,
+        its glass pieces)."""
+        if not use_art and self.static_bg is None:
+            self.make_static_background()
+        key = (c.s.get_size(), use_art, id(surface), id(self.static_bg), s["dim"], s["accent"], s["theme"], ACCENT,
+               shade)
         layers = self.__dict__.setdefault("fade_layers", {})
-        entry = layers.get(key)
+        entry = layers.pop(key, None)
         if entry is None:
             saved = self.bg_previous, self.bg_current, self.bg_mix
             self.bg_previous, self.bg_current, self.bg_mix = None, surface, 1.0
             target = c.s
-            c.s = target.copy()
+            c.s = pygame.Surface(target.get_size())
             try:
                 self.paint_background(c, s, use_art)
+                if shade:
+                    self.draw_ps5_shade(c)
                 layer = c.s
             finally:
                 c.s = target
                 self.bg_previous, self.bg_current, self.bg_mix = saved
-            if len(layers) >= 4:     # The surface is kept with its layer, so its id stays unique.
-                layers.clear()
-            entry = layers[key] = (surface, layer)
-        return entry[1]
+            if len(layers) >= 4:
+                del layers[next(iter(layers))]       # The one not used for the longest time.
+            # The surfaces are kept with their layer, so their ids stay unique.
+            entry = ((surface, self.static_bg), layer, {})
+        layers[key] = entry
+        return entry
 
     def paint_background(self, c, s, use_art):
         if not use_art:
@@ -6655,9 +6941,8 @@ class Home:
             self.ring = None
             self.shine_tile = None
             self.avatar_spot = None
-            self.draw_background(canvas, orbs=False)
-            if self.ps5_layout and (self.tab != "media" or LIGHT):
-                self.draw_ps5_shade(canvas)    # Under the top bar, so Games is as bright as Media.
+            # The shade goes under the top bar, so Games is as bright as Media.
+            self.draw_background(canvas, orbs=False, shade=self.ps5_layout and (self.tab != "media" or LIGHT))
             self.draw_top_bar(canvas)
             if self.tab == "media":
                 self.media.draw(canvas)
@@ -6833,7 +7118,7 @@ class Home:
             cw, ch, cy = 250, 78, ui.H - 172
             for n, (label, value) in enumerate(cards):
                 cx = x + n * (cw + 14)
-                self.draw_glass(c, cx, cy, cw, ch, 14, 120 if LIGHT else 16)
+                self.draw_card_glass(c, cx, cy, cw, ch, 14, 120 if LIGHT else 16)
                 if label == "Trophies":
                     # As on a PS5: a cup and the count earned for each grade, then the word.
                     grades = value[2] if len(value) > 2 else {}
@@ -6982,17 +7267,24 @@ class Home:
 
     def tile_picture(self, game, size, shape):
         """The picture of a game's tile at `size` units (None while its icon loads)."""
-        if game.icon is None:
-            return None
+        return None if game.icon is None else self.tile_picture_px(game, px(size), shape)
+
+    def warm_tiles(self, game):
+        """The art loader's thread: a game's tile in every size it grows through, so the frames of
+        a move only copy them."""
+        for size in range(px(self.tile_small) - px(self.tile_small) % 4, px(self.tile_big) + 1, 4):
+            self.tile_picture_px(game, size, self.settings["tile_shape"])
+
+    def tile_picture_px(self, game, size, shape):
         if shape == "rounded":
-            size_px = max(8, px(size) - px(size) % 4)
+            size_px = max(8, size - size % 4)
             key = (size_px, "aurora")
             tile = game.tiles.get(key)
             if tile is None:
                 tile = ui.rounded_image(game.icon, size_px, px(20))
                 game.tiles[key] = tile
             return tile
-        return tile_image(game, px(size), shape)
+        return tile_image(game, size, shape)
 
     def draw_tiles(self, c):
         """Aurora tiles: the chosen one larger with light behind it, a border in the light's colors
@@ -7223,6 +7515,23 @@ class Home:
             self.preview_surface, self.preview_key = small, key
         return self.preview_surface
 
+    def draw_card_glass(self, c, x, y, w, h, radius, tint):
+        """draw_glass for the PS5 layout's cards, with nothing but the background behind them: the
+        blurred piece is made once for each still background and kept with it."""
+        rect = pygame.Rect(px(x), px(y), px(w), px(h)).clip(c.s.get_rect())
+        if self.glass_layers is None or rect.width < 4 or rect.height < 4:
+            self.draw_glass(c, x, y, w, h, radius, tint)
+            return
+        for (_, layer, pieces), alpha in self.glass_layers:
+            piece = pieces.get(tuple(rect))
+            if piece is None:
+                piece = soft_blur(layer.subsurface(rect).copy(), 10).convert_alpha()
+                piece.blit(ui.kept_mask(*rect.size, px(radius)), (0, 0), special_flags=pygame.BLEND_RGBA_MULT)
+                pieces[tuple(rect)] = piece
+            piece.set_alpha(alpha)
+            c.s.blit(piece, rect.topleft)
+        c.rect((255, 255, 255, tint), x, y, w, h, radius)
+
     def draw_glass(self, c, x, y, w, h, radius, tint=22):
         """Frosted glass: what is behind, blurred, with a light tint."""
         rect = pygame.Rect(px(x), px(y), px(w), px(h)).clip(c.s.get_rect())
@@ -7240,10 +7549,10 @@ class Home:
 
     def trophy_summary(self, game):
         """(earned, total) for a game with trophies, else None (read in the background)."""
-        if not os.path.isdir(os.path.join(game.path, "sce_sys", "trophy2")):
-            return None
-
         def read():
+            # Here, not on every frame: the game can be on a slow USB drive or a PC.
+            if not os.path.isdir(os.path.join(game.path, "sce_sys", "trophy2")):
+                return None
             _, items = system.trophies(game.path, game.title_id, self.settings["console_language"],
                                        self.profiles.current_id)
             if not items:
@@ -7378,6 +7687,7 @@ class Home:
         last = time.monotonic()
         self.input.last_input = last
         reload_requested = []
+        shown = self.quick
         signal.signal(signal.SIGUSR1, lambda *_: reload_requested.append(True))
         while True:
             if reload_requested and self.result is None:
@@ -7403,6 +7713,13 @@ class Home:
             self.update(dt)
             self.draw()
             pygame.display.flip()
+            if not shown:
+                shown = True
+                try:
+                    with open(HOME_SHOWN, "w"):
+                        pass
+                except OSError:
+                    pass
             if self.fade_out is not None and self.fade_out >= 1.0:
                 return self.result
             # Each frame is drawn on the CPU, a whole core at 4K. Left alone, with no transition
@@ -7414,6 +7731,8 @@ class Home:
             elif getattr(self, "shine_tile", None) is not None and self.focus == "tiles" and not self.modals \
                     and not self.quick and not self.saver_on and idle < 600:
                 self.clock.tick(40)     # The chosen tile's outline turns: smooth enough at 40.
+            elif self.modals and isinstance(self.modals[-1], AboutPage) and not self.saver_on and idle < 600:
+                self.clock.tick(40)     # Its sparks drift: only small parts are drawn.
             else:
                 self.clock.tick(5 if self.saver_on else 20 if idle < 60 else 10)
 
